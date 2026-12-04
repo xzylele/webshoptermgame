@@ -1,0 +1,3 @@
+<% if (flash) { %>
+<div class="wrap" style="padding-top:16px"><div class="flash <%= flash.type %>" role="<%= flash.type === 'error' ? 'alert' : 'status' %>"><%= flash.text %></div></div>
+<% } %>

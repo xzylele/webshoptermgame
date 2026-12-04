@@ -1,0 +1,31 @@
+<%- include('partials/head', { title: 'เรื่องที่แจ้ง #' + t.id }) %>
+<%- include('partials/navbar') %>
+<main id="content" class="wrap narrow page">
+  <div class="row between" style="--gap:12px;align-items:flex-end">
+    <div class="stack" style="--gap:6px">
+      <div class="row" style="--gap:12px"><a class="btn sm ghost" href="/support">← เรื่องทั้งหมด</a><span class="st <%= TSTATUS[t.status].cls %>"><%= TSTATUS[t.status].label %></span></div>
+      <h1 style="font-size:28px"><%= TOPICS[t.topic] %></h1>
+      <span class="muted small">เรื่อง #<%= t.id %> · แจ้งเมื่อ <%= thaiDate(t.created_at, { dateStyle: 'medium', timeStyle: 'short' }) %></span>
+    </div>
+    <% if (t.status !== 'closed') { %>
+    <form method="post" action="/support/<%= t.id %>/close" class="inline-form" data-confirm="ปัญหาได้รับการแก้ไขแล้ว ปิดเรื่องนี้?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn sm"><%- icon('check', 16) %>ปัญหาหายแล้ว ปิดเรื่อง</button></form>
+    <% } %>
+  </div>
+  <% if (order) { %>
+  <a class="card pad-s row" href="/orders?open=<%= order.id %>#order-<%= order.id %>" style="--gap:12px;text-decoration:none;color:var(--text)">
+    <span class="tile sm"><%= order.items[0] ? order.items[0].short : '?' %></span>
+    <span class="stack grow" style="--gap:2px"><b class="small">คำสั่งซื้อ #<%= order.id %></b><span class="muted xs"><%= order.items.map(i => i.title + (i.target ? ' → ' + i.target : '')).join(', ') %></span></span>
+    <span class="st <%= ORDER_STATUS[order.status].cls %>"><%= ORDER_STATUS[order.status].label %></span>
+  </a>
+  <% } %>
+  <section class="card pad"><%- include('partials/ticket-thread', { t, msgs, admin: false }) %></section>
+  <form method="post" action="/support/<%= t.id %>/reply" enctype="multipart/form-data" class="card pad stack" style="--gap:12px">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label class="fld"><%= t.status === 'closed' ? 'ยังมีปัญหาอยู่? พิมพ์เพื่อเปิดเรื่องนี้อีกครั้ง' : 'พิมพ์ข้อความถึงร้าน' %><textarea name="body" rows="3" required maxlength="2000"></textarea></label>
+    <div class="row between" style="--gap:10px">
+      <label class="small row" style="--gap:8px"><%- icon('image', 18) %><input type="file" name="image" accept="image/jpeg,image/png,image/webp" aria-label="แนบรูป (ไม่บังคับ)"></label>
+      <button class="btn primary">ส่งข้อความ</button>
+    </div>
+  </form>
+</main>
+<%- include('partials/footer') %>

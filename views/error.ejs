@@ -1,0 +1,8 @@
+<%- include('partials/head', { title }) %>
+<%- include('partials/navbar') %>
+<main id="content" class="wrap narrow page" style="align-items:center;text-align:center;padding-top:80px">
+  <h1><%= title %></h1>
+  <% if (message) { %><p class="muted"><%= message %></p><% } %>
+  <a class="btn primary" href="/">กลับหน้าแรก</a>
+</main>
+<%- include('partials/footer') %>

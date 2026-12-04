@@ -1,0 +1,6 @@
+<article class="card rv">
+  <div class="row between" style="--gap:8px"><%- stars(r.rating) %><span class="muted xs"><%= thaiDate(r.created_at) %></span></div>
+  <% if (r.comment) { %><p class="small"><%= r.comment %></p><% } %>
+  <span class="muted xs"><b style="color:var(--text)"><%= r.who %></b> · <%= r.kindLabel %> · <%= r.title %></span>
+  <% if (r.reply) { %><div class="reply"><b>ร้านตอบกลับ:</b> <%= r.reply %></div><% } %>
+</article>

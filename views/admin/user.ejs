@@ -1,0 +1,145 @@
+<%- include('_top', { title: 'ลูกค้า: ' + u.name }) %>
+<% const when = (t) => thaiDate(t, { dateStyle: 'short', timeStyle: 'short' }); %>
+<div class="stack" style="--gap:4px">
+  <a class="muted small" href="/admin/users">← รายชื่อลูกค้า</a>
+  <div class="row between" style="align-items:flex-end">
+    <h1 style="margin:0"><%= u.name %><% if (ROLES[u.role]) { %> <span class="badge"><%= ROLES[u.role] %></span><% } %></h1>
+    <span class="muted small">สมัครเมื่อ <%= thaiDate(u.created_at, { dateStyle: 'medium' }) %></span>
+  </div>
+  <p class="muted small" style="margin:0"><%= u.email %><%= u.phone ? ' · ' + u.phone : '' %></p>
+</div>
+
+<div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+  <div class="card kpi"><span class="muted small">ซื้อสำเร็จ</span><span class="v"><%= stats.paid %> ครั้ง</span><span class="muted xs">รวม <%= baht(stats.paid_sum) %><%= stats.last_paid ? ' · ล่าสุด ' + thaiDate(stats.last_paid, { dateStyle: 'short' }) : '' %></span></div>
+  <div class="card kpi"><span class="muted small">ระดับสมาชิก</span><span class="v"><%= tier.name %></span><span class="muted xs">ยอดสะสม <%= baht(u.spent) %><%= tier.percent ? ' · ลด ' + tier.percent + '%' : '' %></span></div>
+  <div class="card kpi"><span class="muted small">ยอดในกระเป๋า</span><span class="v"><%= baht(u.balance) %></span><span class="muted xs">แต้ม <%= Number(u.points).toLocaleString() %></span></div>
+  <div class="card kpi"><span class="muted small">อื่น ๆ</span><span class="v" style="font-size:18px">คืนเงิน <%= stats.refunded %> · ยกเลิก <%= stats.cancelled %></span><span class="muted xs">รอชำระ/รอตรวจ <%= stats.waiting %> · แจ้งปัญหา <%= tks.length %> เรื่อง</span></div>
+</div>
+
+<% if (isOwner) { %>
+<section class="card pad stack" style="--gap:12px">
+  <b>ปรับยอดเงิน / แต้ม</b>
+  <div class="row" style="--gap:18px;align-items:flex-start">
+    <form method="post" action="/admin/users/<%= u.id %>/balance" class="row" style="--gap:6px" data-confirm="ปรับยอดเงินของ <%= u.name %>?">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <select name="dir" style="width:auto" aria-label="เพิ่มหรือหัก"><option value="plus">เพิ่มเงิน</option><option value="minus">หักเงิน</option></select>
+      <input name="amount" type="text" inputmode="decimal" placeholder="บาท" required style="width:100px" aria-label="จำนวนเงิน">
+      <input name="note" type="text" placeholder="เหตุผล (ลูกค้าเห็น)" required style="min-width:170px" aria-label="เหตุผล">
+      <button class="btn">บันทึก</button>
+    </form>
+    <form method="post" action="/admin/users/<%= u.id %>/points" class="row" style="--gap:6px" data-confirm="ปรับแต้มของ <%= u.name %>?">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <select name="dir" style="width:auto" aria-label="เพิ่มหรือหักแต้ม"><option value="plus">เพิ่มแต้ม</option><option value="minus">หักแต้ม</option></select>
+      <input name="points" type="number" min="1" placeholder="แต้ม" required style="width:100px" aria-label="จำนวนแต้ม">
+      <input name="note" type="text" placeholder="เหตุผล (ลูกค้าเห็น)" required style="min-width:170px" aria-label="เหตุผลปรับแต้ม">
+      <button class="btn">ปรับแต้ม</button>
+    </form>
+  </div>
+</section>
+<% } %>
+
+<section class="card" style="padding:6px 8px">
+  <b style="display:block;padding:8px 10px">คำสั่งซื้อ <span class="muted small" style="font-weight:400">30 รายการล่าสุด</span></b>
+  <% if (!orders.length) { %><p class="empty">ยังไม่เคยสั่งซื้อ</p><% } else { %>
+  <div class="tbl-wrap"><table class="tbl" style="min-width:720px">
+    <thead><tr><th>เลขที่</th><th>สินค้า</th><th>ชำระผ่าน</th><th class="r">ยอด</th><th>สถานะ</th></tr></thead>
+    <tbody><% orders.forEach(o => { %>
+      <tr>
+        <td><a href="/admin/orders/<%= o.id %>">#<%= o.id %></a><div class="muted xs"><%= when(o.created_at) %></div></td>
+        <td><% o.items.forEach(i => { %><div><%= i.title %><%= i.qty > 1 ? ' × ' + i.qty : '' %><% if (i.target) { %> <span class="muted">→ <%= i.target %><%= i.server ? ' (' + i.server + ')' : '' %></span><% } %> <span class="st <%= ITEM_STATUS[i.status].cls %>" style="font-size:11px"><%= ITEM_STATUS[i.status].label %></span></div><% }) %></td>
+        <td class="muted"><%= o.method === 'wallet' ? 'ยอดในเว็บ' : 'PromptPay' %></td>
+        <td class="r"><b><%= baht(o.total) %></b><% if (o.discount) { %><div class="muted xs">ลด <%= baht(o.discount) %></div><% } %></td>
+        <td><span class="st <%= ORDER_STATUS[o.status].cls %>"><%= ORDER_STATUS[o.status].label %></span></td>
+      </tr>
+    <% }) %></tbody>
+  </table></div>
+  <% } %>
+</section>
+
+<div class="grid-2" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr));align-items:start">
+  <section class="card" style="padding:6px 8px">
+    <b style="display:block;padding:8px 10px">ความเคลื่อนไหวกระเป๋าเงิน</b>
+    <% if (!walletTx.length) { %><p class="empty">ยังไม่มี</p><% } else { %>
+    <div class="tbl-wrap"><table class="tbl">
+      <tbody><% walletTx.forEach(t => { %>
+        <tr><td><%= t.note || WALLET_KINDS[t.kind] || t.kind %><div class="muted xs"><%= WALLET_KINDS[t.kind] || t.kind %> · <%= when(t.created_at) %></div></td>
+          <td class="r" style="color:var(<%= t.amount < 0 ? '--bad' : '--ok' %>)"><b><%= t.amount < 0 ? '-' : '+' %><%= baht(Math.abs(t.amount)) %></b></td></tr>
+      <% }) %></tbody>
+    </table></div>
+    <% } %>
+  </section>
+
+  <section class="card" style="padding:6px 8px">
+    <b style="display:block;padding:8px 10px">ประวัติแต้ม</b>
+    <% if (!pointsTx.length) { %><p class="empty">ยังไม่มี</p><% } else { %>
+    <div class="tbl-wrap"><table class="tbl">
+      <tbody><% pointsTx.forEach(t => { %>
+        <tr><td><%= t.note || POINT_KINDS[t.kind] || t.kind %><div class="muted xs"><%= POINT_KINDS[t.kind] || t.kind %> · <%= when(t.created_at) %></div></td>
+          <td class="r" style="color:var(<%= t.points < 0 ? '--bad' : '--ok' %>)"><b><%= t.points > 0 ? '+' : '' %><%= Number(t.points).toLocaleString() %></b></td></tr>
+      <% }) %></tbody>
+    </table></div>
+    <% } %>
+  </section>
+
+  <section class="card" style="padding:6px 8px">
+    <b style="display:block;padding:8px 10px">เติมเงินเข้ากระเป๋า</b>
+    <% if (!topups.length) { %><p class="empty">ยังไม่เคยเติม</p><% } else { %>
+    <div class="tbl-wrap"><table class="tbl">
+      <tbody><% topups.forEach(t => { %>
+        <tr><td>#<%= t.id %><div class="muted xs"><%= when(t.created_at) %></div></td>
+          <td class="r"><b><%= baht(t.amount) %></b></td>
+          <% const ts = { approved: ['สำเร็จ', 'ok'], rejected: ['ไม่อนุมัติ', 'bad'], cancelled: ['ยกเลิก', 'muted'] }[t.status] || [(ORDER_STATUS[t.status] || {}).label || t.status, (ORDER_STATUS[t.status] || {}).cls || 'wait']; %>
+          <td><span class="st <%= ts[1] %>"><%= ts[0] %></span></td></tr>
+      <% }) %></tbody>
+    </table></div>
+    <% } %>
+  </section>
+
+  <section class="card" style="padding:6px 8px">
+    <b style="display:block;padding:8px 10px">เรื่องที่แจ้งปัญหา</b>
+    <% if (!tks.length) { %><p class="empty">ไม่เคยแจ้งปัญหา</p><% } else { %>
+    <div class="tbl-wrap"><table class="tbl">
+      <tbody><% tks.forEach(t => { %>
+        <tr><td><a href="/admin/tickets/<%= t.id %>"><%= TOPICS[t.topic] || t.topic %></a><div class="muted xs"><%= t.order_id ? 'คำสั่งซื้อ #' + t.order_id + ' · ' : '' %><%= when(t.updated_at) %></div></td>
+          <td class="r"><span class="st <%= (TSTATUS[t.status] || {}).cls || '' %>"><%= (TSTATUS[t.status] || {}).label || t.status %></span></td></tr>
+      <% }) %></tbody>
+    </table></div>
+    <% } %>
+  </section>
+
+  <section class="card" style="padding:6px 8px">
+    <b style="display:block;padding:8px 10px">UID เกมที่ลูกค้าใช้</b>
+    <% if (!savedList.length) { %><p class="empty">ยังไม่มี</p><% } else { %>
+    <div class="tbl-wrap"><table class="tbl">
+      <tbody><% savedList.forEach(s => { %>
+        <tr><td><%= s.name %><% if (s.nickname) { %><div class="muted xs"><%= s.nickname %></div><% } %></td>
+          <td><code><%= s.target %></code><%= s.server ? ' (' + s.server + ')' : '' %></td></tr>
+      <% }) %></tbody>
+    </table></div>
+    <% } %>
+  </section>
+
+  <section class="card" style="padding:6px 8px">
+    <b style="display:block;padding:8px 10px">หมุนกงล้อ</b>
+    <% if (!spins.length) { %><p class="empty">ยังไม่เคยหมุน</p><% } else { %>
+    <div class="tbl-wrap"><table class="tbl">
+      <tbody><% spins.forEach(s => { %>
+        <tr><td><%= s.label %><% if (s.coupon_code) { %> · <code><%= s.coupon_code %></code><% } %><div class="muted xs"><%= when(s.created_at) %></div></td>
+          <td class="r muted small"><%= s.free ? 'ฟรี' : s.cost_points + ' แต้ม' %></td></tr>
+      <% }) %></tbody>
+    </table></div>
+    <% } %>
+  </section>
+</div>
+
+<% if (log.length) { %>
+<section class="card" style="padding:6px 8px">
+  <b style="display:block;padding:8px 10px">ทีมงานทำอะไรกับบัญชีนี้</b>
+  <div class="tbl-wrap"><table class="tbl">
+    <tbody><% log.forEach(l => { %>
+      <tr><td class="muted small" style="white-space:nowrap"><%= when(l.created_at) %></td><td><b><%= l.admin_name %></b></td><td><%= ACTIONS[l.action] || l.action %><% if (l.detail) { %> <span class="muted">· <%= l.detail %></span><% } %></td></tr>
+    <% }) %></tbody>
+  </table></div>
+</section>
+<% } %>
+<%- include('_bottom') %>

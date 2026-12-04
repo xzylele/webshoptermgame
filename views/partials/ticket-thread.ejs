@@ -1,0 +1,11 @@
+<%# Conversation of a problem report. locals: t, msgs, admin (bool), imgBase %>
+<div class="tk-thread stack" style="--gap:12px">
+  <% msgs.forEach(m => { const mine = admin ? m.author === 'admin' : m.author === 'user'; %>
+  <div class="tk-msg <%= mine ? 'me' : 'them' %> <%= m.author %>">
+    <span class="who xs"><%= m.author === 'admin' ? 'ร้าน' : (admin ? 'ลูกค้า' : 'คุณ') %> · <%= thaiDate(m.created_at, { dateStyle: 'medium', timeStyle: 'short' }) %></span>
+    <div class="bubble"><%= m.body %></div>
+    <% if (m.image) { %><a href="/support/files/<%= m.image %>" target="_blank" rel="noopener"><img class="tk-img" src="/support/files/<%= m.image %>" alt="รูปที่แนบ" loading="lazy"></a><% } %>
+  </div>
+  <% }) %>
+  <span id="end"></span>
+</div>

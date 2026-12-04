@@ -1,0 +1,24 @@
+<%- include('_top', { title: 'ลูกค้า' }) %>
+<div class="row between" style="align-items:flex-end">
+  <h1>ลูกค้า</h1>
+  <form method="get" action="/admin/users" class="row" style="--gap:8px;flex-wrap:nowrap"><label for="uq" class="sr">ค้นหาลูกค้า</label>
+    <input id="uq" name="q" type="search" value="<%= term %>" placeholder="อีเมล / ชื่อ / เบอร์" style="min-width:220px"><button class="btn">ค้นหา</button></form>
+</div>
+<section class="card" style="padding:6px 8px">
+  <div class="tbl-wrap"><table class="tbl" style="min-width:760px">
+    <thead><tr><th>ลูกค้า</th><th>สมัครเมื่อ</th><th class="r">ซื้อแล้ว</th><th class="r">ยอดในกระเป๋า</th><th class="r">ระดับ / แต้ม</th><th></th></tr></thead>
+    <tbody>
+    <% rows.forEach(u => { %>
+      <tr>
+        <td><a href="/admin/users/<%= u.id %>"><b><%= u.name %></b></a><% if (u.role === 'admin') { %> <span class="badge">เจ้าของร้าน</span><% } else if (u.role === 'staff') { %> <span class="badge">พนักงาน</span><% } %><div class="muted xs"><%= u.email %><%= u.phone ? ' · ' + u.phone : '' %></div></td>
+        <td class="muted small"><%= u.created_at.slice(0, 10) %></td>
+        <td class="r"><%= u.orders %> ครั้ง<div class="muted xs"><%= baht(u.paid_sum) %></div></td>
+        <td class="r"><b><%= baht(u.balance) %></b></td>
+        <td class="r"><span class="badge"><%= tierOf(u.spent).name %></span><div class="muted xs"><%= Number(u.points).toLocaleString() %> แต้ม</div></td>
+        <td class="r"><a class="btn sm" href="/admin/users/<%= u.id %>">ดูข้อมูล<%= isOwner ? ' / ปรับยอด' : '' %></a></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+</section>
+<%- include('_bottom') %>

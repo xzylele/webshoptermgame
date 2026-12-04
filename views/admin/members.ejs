@@ -1,0 +1,47 @@
+<%- include('_top', { title: 'สมาชิก & แต้ม' }) %>
+<h1>ระดับสมาชิก &amp; แต้มสะสม</h1>
+<p class="muted small" style="margin-top:-8px">ระดับขึ้นจากยอดซื้อสะสม (หักยอดที่คืนเงิน) ได้ส่วนลดถาวรทุกคำสั่งซื้อ ยกเว้นสินค้า Flash Sale · แต้มได้เมื่อชำระเงินแล้ว ใช้ลดราคาที่หน้าตะกร้า</p>
+<div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+  <% tiers.forEach((t, i) => { %><div class="card pad stack" style="--gap:4px"><span class="muted small row" style="--gap:6px"><%- icon('crown', 14) %><%= t.name %></span><span class="disp" style="font-size:26px;font-weight:700"><%= counts[i] %> คน</span></div><% }) %>
+  <div class="card pad stack" style="--gap:4px"><span class="muted small">แต้มค้างในระบบ</span><span class="disp" style="font-size:26px;font-weight:700"><%= Number(stats.points).toLocaleString() %></span><span class="muted xs">มูลค่า <%= baht(stats.points * pc.value) %></span></div>
+</div>
+<form method="post" action="/admin/members" class="split">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <section class="card pad primary stack" style="--gap:12px">
+    <b>ระดับสมาชิก</b>
+    <div class="tbl-wrap"><table class="tbl" style="min-width:460px">
+      <thead><tr><th>ชื่อระดับ</th><th>ยอดซื้อสะสมตั้งแต่ (บาท)</th><th>ส่วนลด (%)</th></tr></thead>
+      <tbody>
+      <% for (let i = 0; i < 6; i++) { const t = tiers[i] || { name: '', min: '', percent: '' }; %>
+        <tr><td><input name="tier_name_<%= i %>" type="text" maxlength="20" value="<%= t.name %>" aria-label="ชื่อระดับ <%= i + 1 %>" placeholder="<%= i ? 'เว้นว่าง = ไม่ใช้' : '' %>"></td>
+          <td><% if (i === 0) { %><span class="muted small">0 (ทุกคนเริ่มที่ระดับนี้)</span><% } else { %><input name="tier_min_<%= i %>" type="text" inputmode="decimal" value="<%= t.min === '' ? '' : t.min / 100 %>" aria-label="ยอดซื้อสะสมของระดับ <%= i + 1 %>"><% } %></td>
+          <td><input name="tier_pct_<%= i %>" type="number" min="0" max="50" step="0.5" value="<%= t.percent %>" aria-label="ส่วนลดของระดับ <%= i + 1 %>"></td></tr>
+      <% } %>
+      </tbody>
+    </table></div>
+  </section>
+  <section class="card pad side stack" style="--gap:12px">
+    <b>แต้มสะสม</b>
+    <label class="check"><input type="checkbox" name="points_enabled" value="1" <%= pc.enabled ? 'checked' : '' %>>เปิดระบบแต้ม</label>
+    <label class="fld">จ่ายครบกี่บาท ได้ 1 แต้ม<input name="points_earn_baht" type="number" min="1" value="<%= pc.earnBaht %>"></label>
+    <label class="fld">1 แต้ม มีค่ากี่บาท<input name="points_value" type="text" inputmode="decimal" value="<%= pc.value / 100 %>"></label>
+    <label class="fld">ต้องมีอย่างน้อยกี่แต้มจึงใช้ได้<input name="points_min_redeem" type="number" min="0" value="<%= pc.minRedeem %>"></label>
+    <label class="fld">ใช้แต้มลดได้สูงสุดกี่ % ของยอด<input name="points_max_percent" type="number" min="1" max="100" value="<%= pc.maxPercent %>"></label>
+    <p class="muted xs">ตัวอย่างตอนนี้: ซื้อ ฿1,000 ได้ <%= Math.floor(1000 / pc.earnBaht) %> แต้ม = ส่วนลด <%= baht(Math.floor(1000 / pc.earnBaht) * pc.value) %> ในครั้งถัดไป (คืนให้ลูกค้า <%= (Math.floor(1000 / pc.earnBaht) * pc.value / 1000).toFixed(1) %>%)</p>
+    <button class="btn primary">บันทึก</button>
+  </section>
+</form>
+<section class="card" style="padding:6px 8px">
+  <b style="display:block;padding:8px 10px">ลูกค้ายอดซื้อสูงสุด</b>
+  <% if (!top.length) { %><p class="empty">ยังไม่มีลูกค้า</p><% } else { %>
+  <div class="tbl-wrap"><table class="tbl" style="min-width:560px">
+    <thead><tr><th>ลูกค้า</th><th>ระดับ</th><th class="r">ยอดซื้อสะสม</th><th class="r">แต้ม</th></tr></thead>
+    <tbody><% top.forEach(u => { %>
+      <tr><td><b><%= u.name %></b><div class="muted xs"><%= u.email %></div></td><td><span class="badge"><%= tierOf(u.spent).name %></span></td>
+        <td class="r"><%= baht(u.spent) %></td><td class="r"><%= Number(u.points).toLocaleString() %></td></tr>
+    <% }) %></tbody>
+  </table></div>
+  <% } %>
+  <p class="muted xs" style="padding:0 10px 10px">ปรับแต้มของลูกค้าทีละคนได้ที่เมนู "ลูกค้า"</p>
+</section>
+<%- include('_bottom') %>

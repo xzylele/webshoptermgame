@@ -1,0 +1,66 @@
+<%- include('partials/head', { title: 'กระเป๋าเงิน' }) %>
+<%- include('partials/navbar') %>
+<main id="content" class="wrap narrow page">
+  <h1>กระเป๋าเงิน</h1>
+  <div class="split">
+    <div class="side stack">
+      <section class="stack" style="--gap:18px;background:#141417;color:#FFFFFF;border-radius:20px;padding:28px">
+        <span style="font-size:14px;color:#C9C9CF">ยอดเงินคงเหลือ</span>
+        <span class="disp" style="font-size:44px;font-weight:700;line-height:1"><%= baht(user.balance) %></span>
+        <div class="row between small" style="color:#C9C9CF;border-top:1px solid rgba(255,255,255,.12);padding-top:16px"><span><%= user.name %></span><span><%= user.email %></span></div>
+      </section>
+      <form method="post" action="/wallet/redeem" class="card pad stack" style="--gap:12px">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <span class="disp row" style="font-size:17px;font-weight:600;--gap:8px"><%- icon('gift', 20) %>มีโค้ดเงินสด?</span>
+        <div class="row" style="--gap:8px;flex-wrap:nowrap">
+          <label for="gift-code" class="sr">โค้ดเงินสด</label>
+          <input id="gift-code" name="code" type="text" required maxlength="40" placeholder="เช่น GT-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          <button class="btn primary">เติมเลย</button>
+        </div>
+        <span class="muted xs">มูลค่าในโค้ดจะเข้ายอดเงินในเว็บทันที</span>
+      </form>
+      <div class="card pad soft stack" style="--gap:8px">
+        <span class="disp" style="font-size:17px;font-weight:600;color:var(--accent-text)">เติมเงินไว้ใช้ทำไม</span>
+        <span class="small">จ่ายค่าเติมเกมและโค้ดได้ในคลิกเดียว ไม่ต้องสแกน QR และรอตรวจสลิปทุกครั้ง</span>
+      </div>
+      <% if (pending.length) { %>
+      <div class="card pad stack" style="--gap:10px">
+        <b>รายการเติมเงินที่ค้างอยู่</b>
+        <% pending.forEach(t => { %>
+          <a href="/wallet/topup/<%= t.id %>" class="row between small" style="text-decoration:none;color:var(--text)"><span><%= baht(t.amount) %></span><span class="st <%= t.status === 'verifying' ? 'run' : 'wait' %>"><%= t.status === 'verifying' ? 'รอตรวจสลิป' : 'รอชำระ' %></span></a>
+        <% }) %>
+      </div>
+      <% } %>
+    </div>
+    <form method="post" action="/wallet/topup" class="card pad primary stack" style="--gap:22px">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <fieldset class="stack" style="--gap:12px;border:0;padding:0;margin:0">
+        <legend class="disp" style="font-size:18px;font-weight:600;margin-bottom:12px">เลือกจำนวนเงิน</legend>
+        <div class="opts" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))">
+          <% presets.forEach((a, i) => { %><label class="opt amt"><input type="radio" name="amount" value="<%= a %>" <%= i === 2 ? 'checked' : '' %>><span><%= baht(a * 100) %></span></label><% }) %>
+        </div>
+        <label class="fld">หรือระบุจำนวนเอง (บาท)<input id="custom-amount" name="custom" type="text" inputmode="decimal" placeholder="ขั้นต่ำ 20 บาท"></label>
+      </fieldset>
+      <div class="row between" style="border-top:1px solid var(--line);padding-top:18px">
+        <span class="muted small">ชำระผ่าน PromptPay QR แล้วแนบสลิป</span>
+        <button class="btn primary lg">เติมเงิน</button>
+      </div>
+    </form>
+  </div>
+  <section class="card pad">
+    <h2 style="font-size:20px;margin-bottom:8px">รายการเคลื่อนไหว</h2>
+    <% if (!tx.length) { %><p class="empty">ยังไม่มีรายการ</p><% } else { %>
+    <div class="tbl-wrap"><table class="tbl" style="min-width:520px">
+      <thead><tr><th>วันที่</th><th>รายการ</th><th class="r">จำนวน</th></tr></thead>
+      <tbody>
+      <% tx.forEach(t => { %>
+        <tr><td class="muted"><%= new Date(t.created_at.replace(' ', 'T') + 'Z').toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'medium', timeStyle: 'short' }) %></td>
+          <td><%= t.note || t.kind %></td>
+          <td class="r" style="font-weight:600;color:<%= t.amount > 0 ? 'var(--ok)' : 'var(--text)' %>"><%= t.amount > 0 ? '+' : '−' %><%= baht(Math.abs(t.amount)) %></td></tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+    <% } %>
+  </section>
+</main>
+<%- include('partials/footer') %>

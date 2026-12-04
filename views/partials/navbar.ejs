@@ -1,0 +1,79 @@
+<%
+  const home = path === '/';
+  const m = home ? '' : '/';
+  const links = [
+    ['topup', 'เติมเกม', m + '#topup'],
+    ['id', 'ไอดีเกม', '/?cat=id#shop'],
+    ['item', 'ไอเทมเกม', '/?cat=item#shop'],
+    ['stream', 'โค้ดสตรีมมิ่ง', '/?cat=stream#shop'],
+    ['card', 'บัตรเติมเงิน', '/?cat=card#shop'],
+  ];
+  const cur = locals.navCat || nav;
+%>
+<a class="sr" href="#content">ข้ามไปเนื้อหา</a>
+<% if (locals.announce) { %>
+<div class="announce" data-announce="<%= announce.id %>" role="region" aria-label="ประกาศจากร้าน">
+  <div class="wrap"><%- icon('megaphone', 16) %>
+    <% if (announce.link) { %><a href="<%= announce.link %>"><%= announce.text %></a><% } else { %><span><%= announce.text %></span><% } %>
+    <button type="button" class="x" aria-label="ปิดประกาศ">×</button></div>
+</div>
+<% } %>
+<header class="nav">
+  <div class="wrap">
+    <div class="top">
+      <a class="brand" href="/">
+        <span class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#141417" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg></span>
+        <span class="name"><%= shopName %></span>
+      </a>
+      <form class="search" role="search" action="/search" method="get">
+        <label for="nav-q" class="sr">ค้นหาเกมหรือสินค้า</label>
+        <input id="nav-q" name="q" type="search" placeholder="ค้นหาเกม, ไอดี, ไอเทม, Netflix…" value="<%= locals.term || '' %>">
+        <%- icon('search', 18) %>
+      </form>
+      <div class="acts">
+        <button type="button" class="btn icon" data-theme-toggle aria-label="สลับธีมสว่าง/มืด"><%- icon('moon') %></button>
+        <a href="/cart" class="btn icon cartbtn <%= nav === 'cart' ? 'on-accent' : '' %>" aria-label="ตะกร้าสินค้า <%= cartCount %> ชิ้น">
+          <%- icon('cart') %><% if (cartCount) { %><span class="n"><%= cartCount > 99 ? '99+' : cartCount %></span><% } %>
+        </a>
+        <% if (user) { %>
+          <a href="/notifications" class="btn icon cartbtn <%= nav === 'notifications' ? 'on-accent' : '' %>" aria-label="การแจ้งเตือน<%= user.notif_unread ? ` ยังไม่อ่าน ${user.notif_unread} รายการ` : '' %>">
+            <%- icon('bell') %><% if (user.notif_unread) { %><span class="n"><%= user.notif_unread > 99 ? '99+' : user.notif_unread %></span><% } %>
+          </a>
+          <a href="/wallet" class="wallet <%= nav === 'wallet' ? 'on-accent' : '' %>" aria-label="กระเป๋าเงิน ยอด <%= baht(user.balance) %>">
+            <%- icon('wallet', 18) %><span class="amt"><%= baht(user.balance) %></span>
+            <span class="plus"><%- icon('plus', 14, 'stroke-width="3"') %></span>
+          </a>
+          <details class="me">
+            <summary aria-label="เมนูบัญชี<%= user.ticket_unread ? ' มีข้อความใหม่จากร้าน' : '' %>"><% if (user.ticket_unread) { %><span class="av-dot" aria-hidden="true"></span><% } %><span class="av"><%= (user.name || '?').trim().charAt(0).toUpperCase() %></span><span class="nm"><%= user.name %></span></summary>
+            <div class="menu">
+              <% if (user.role === 'admin' || user.role === 'staff') { %><a href="/admin"><%- icon('gear', 18, 'style="margin-right:10px"') %>หลังบ้าน</a><% } %>
+              <a href="/orders"><%- icon('list', 18, 'style="margin-right:10px"') %>คำสั่งซื้อของฉัน</a>
+              <a href="/support"><%- icon('chat', 18, 'style="margin-right:10px"') %>แจ้งปัญหา<% if (user.ticket_unread) { %><span class="n-dot"><%= user.ticket_unread %></span><% } %></a>
+              <a href="/wallet"><%- icon('wallet', 18, 'style="margin-right:10px"') %>กระเป๋าเงิน</a>
+              <% if (locals.wheelOn) { %><a href="/wheel"><%- icon('gift', 18, 'style="margin-right:10px"') %>กงล้อนำโชค</a><% } %>
+              <a href="/account"><%- icon('user', 18, 'style="margin-right:10px"') %>บัญชีของฉัน</a>
+              <a href="/account" class="me-tier"><%- icon('crown', 18, 'style="margin-right:10px"') %><%= locals.tierOf ? tierOf(user.spent).name : '' %> · <%= Number(user.points || 0).toLocaleString() %> แต้ม</a>
+              <form method="post" action="/logout" style="margin:0"><input type="hidden" name="_csrf" value="<%= csrf %>"><button type="submit"><%- icon('logout', 18, 'style="margin-right:10px"') %>ออกจากระบบ</button></form>
+            </div>
+          </details>
+        <% } else { %>
+          <a href="/register" class="btn">สมัครสมาชิก</a>
+          <a href="/login" class="btn primary">เข้าสู่ระบบ</a>
+        <% } %>
+      </div>
+    </div>
+    <nav class="cats" aria-label="หมวดสินค้า">
+      <div>
+        <% if (locals.sales && sales.size) { %><a href="/#flash" class="fs-link"><%- icon('bolt', 14) %>Flash Sale</a><% } %>
+        <% if (locals.wheelOn) { %><a href="/wheel" class="wheel-link <%= nav === 'wheel' ? 'on' : '' %>" <%- nav === 'wheel' ? 'aria-current="page"' : '' %>><%- icon('gift', 14) %>กงล้อนำโชค</a><% } %>
+        <% links.forEach(([id, label, href]) => { %><a href="<%= href %>" class="<%= cur === id ? 'on' : '' %>" <%- cur === id ? 'aria-current="page"' : '' %>><%= label %></a><% }) %>
+      </div>
+      <div>
+        <a href="/orders" class="<%= nav === 'orders' ? 'on' : '' %>" <%- nav === 'orders' ? 'aria-current="page"' : '' %>>คำสั่งซื้อของฉัน</a>
+        <a href="/reviews" class="<%= nav === 'reviews' ? 'on' : '' %>" <%- nav === 'reviews' ? 'aria-current="page"' : '' %>>รีวิว</a>
+        <a href="/how-to-buy" class="<%= nav === 'help' ? 'on' : '' %>" <%- nav === 'help' ? 'aria-current="page"' : '' %>>วิธีสั่งซื้อ</a>
+      </div>
+    </nav>
+  </div>
+</header>
+<%- include('flash') %>

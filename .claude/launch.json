@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "webshop-demo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["src/server.js"],
+      "env": { "PORT": "3100", "DEMO": "1", "DATA_DIR": "data-demo", "DB_SCHEMA": "shop_demo" },
+      "port": 3100
+    }
+  ]
+}

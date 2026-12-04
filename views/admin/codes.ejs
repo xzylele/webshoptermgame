@@ -1,0 +1,49 @@
+<%- include('_top', { title: 'คลังโค้ด' }) %>
+<div class="stack" style="--gap:4px"><h1>คลังโค้ด</h1><span class="muted small">โค้ด Netflix, Disney+, Spotify และบัตรเติมเงิน ระบบส่งให้ลูกค้าอัตโนมัติเมื่อชำระเงิน ข้อมูลถูกเข้ารหัสในฐานข้อมูล</span></div>
+<form method="post" action="/admin/codes" class="card pad stack" style="--gap:14px">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <b>เพิ่มโค้ดเข้าคลัง</b>
+  <div class="grid-2">
+    <label class="fld">สินค้า<select name="product_id" required>
+      <% products.forEach(p => { %><option value="<%= p.id %>" <%= sel === p.id ? 'selected' : '' %>><%= p.title %> · <%= p.subtitle %><%= p.active ? '' : ' (ปิดขาย)' %></option><% }) %>
+    </select></label>
+    <label class="fld">วันหมดอายุของโค้ด <span class="hint">(ไม่บังคับ · เลยวันนี้แล้วระบบจะไม่ขายโค้ดนั้น และขายโค้ดที่ใกล้หมดอายุก่อน)</span><input name="expires_on" type="date"></label>
+  </div>
+  <label class="fld">วางโค้ด บรรทัดละ 1 ชิ้น <span class="hint">บัญชีสตรีมมิ่งใส่เป็น อีเมล / รหัสผ่าน ในบรรทัดเดียว · โค้ดซ้ำจะถูกข้าม</span><textarea class="mono" name="codes" required placeholder="XXXX-XXXX-XXXX&#10;email@example.com / password"></textarea></label>
+  <div><button class="btn primary">บันทึกเข้าคลัง</button></div>
+</form>
+<section class="card" style="padding:6px 8px">
+  <div class="tbl-wrap"><table class="tbl" style="min-width:680px">
+    <thead><tr><th>สินค้า</th><th class="r">คงเหลือ</th><th style="width:28%">สต็อก</th><th class="r">ขายแล้ว 7 วัน</th><th>สถานะ</th><th></th></tr></thead>
+    <tbody>
+    <% products.forEach(p => { const lv = p.left === 0 ? 'bad' : p.left < 5 ? 'wait' : 'ok'; const pct = Math.max(2, Math.min(100, Math.round(p.left / Math.max(p.left + p.sold7, 10) * 100))); %>
+      <tr>
+        <td><b><%= p.title %></b><div class="muted xs"><%= p.subtitle %> · <%= baht(p.price) %></div></td>
+        <td class="r"><b><%= p.left %></b></td>
+        <td><div class="bar"><span style="width:<%= pct %>%;background:<%= lv === 'bad' ? 'var(--bad)' : lv === 'wait' ? 'var(--accent)' : 'var(--ok)' %>"></span></div></td>
+        <td class="r muted"><%= p.sold7 %></td>
+        <td><span class="st <%= lv %>"><%= lv === 'bad' ? 'หมด' : lv === 'wait' ? 'ใกล้หมด' : 'พอขาย' %></span><% if (p.waiting) { %> <span class="st wait">ออเดอร์รอโค้ด <%= p.waiting %></span><% } %><% if (p.expired) { %> <span class="st bad" title="โค้ดที่เลยวันหมดอายุ ระบบไม่ส่งให้ลูกค้า">หมดอายุ <%= p.expired %></span><% } %></td>
+        <td class="r"><a class="btn sm" href="/admin/codes?p=<%= p.id %>#list">ดูโค้ด</a></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+</section>
+<% if (sel) { %>
+<section class="card pad stack" id="list" style="--gap:10px">
+  <b>โค้ดล่าสุดของสินค้านี้ (100 รายการ)</b>
+  <% if (!recent.length) { %><p class="muted small">ยังไม่มีโค้ด</p><% } %>
+  <div class="tbl-wrap"><table class="tbl" style="min-width:560px">
+    <tbody>
+    <% recent.forEach(c => { %>
+      <tr><td class="muted xs">#<%= c.id %></td><td><span style="font-family:ui-monospace,Menlo,Consolas,monospace"><%= c.status === 'available' ? c.code.slice(0, 4) + '••••••' : c.code %></span></td>
+        <% const exp = c.status === 'available' && c.expires_on && c.expires_on < todayTh; %>
+        <td><span class="st <%= exp ? 'bad' : c.status === 'available' ? 'ok' : 'muted' %>"><%= exp ? 'หมดอายุ ไม่ขาย' : c.status === 'available' ? 'พร้อมขาย' : 'ขายแล้ว' %></span></td>
+        <td class="muted xs"><%= c.expires_on ? 'หมดอายุ ' + c.expires_on : '' %></td>
+        <td class="r"><% if (c.status === 'available') { %><form class="inline-form" method="post" action="/admin/codes/<%= c.id %>/delete" data-confirm="ลบโค้ดนี้ออกจากคลัง?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn sm ghost danger">ลบ</button></form><% } %></td></tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+</section>
+<% } %>
+<%- include('_bottom') %>

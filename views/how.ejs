@@ -1,0 +1,31 @@
+<%- include('partials/head', { title: 'วิธีสั่งซื้อ' }) %>
+<%- include('partials/navbar') %>
+<main id="content" class="wrap narrow page">
+  <h1>วิธีสั่งซื้อ</h1>
+  <section class="card pad stack" style="--gap:12px">
+    <h2 style="font-size:20px">เติมเกม</h2>
+    <ol class="stack" style="--gap:8px;margin:0;padding-left:20px">
+      <li>เลือกเกมในหัวข้อ "เติมเกมด่วน" ที่หน้าแรก แล้วใส่ UID / Player ID ให้ถูกต้อง</li>
+      <li>เลือกแพ็กเกจ แล้วเลือกจ่ายด้วย PromptPay QR หรือยอดเงินในเว็บ</li>
+      <li>ถ้าจ่ายด้วย PromptPay ให้แนบสลิปในหน้าชำระเงิน แอดมินตรวจแล้วจะเติมเข้าบัญชีเกมให้</li>
+      <li>ติดตามสถานะได้ที่ <a href="/orders">คำสั่งซื้อของฉัน</a></li>
+    </ol>
+  </section>
+  <section class="card pad stack" style="--gap:12px">
+    <h2 style="font-size:20px">โค้ดสตรีมมิ่ง บัตรเติมเงิน และไอดีเกม</h2>
+    <p>หลังชำระเงินสำเร็จ โค้ดหรือข้อมูลเข้าสู่ระบบจะแสดงในหน้า <a href="/orders">คำสั่งซื้อของฉัน</a> ทันที กด "แสดง" เพื่อดูและ "คัดลอก" ไปใช้งาน</p>
+  </section>
+  <section class="card pad stack" style="--gap:12px" id="terms">
+    <h2 style="font-size:20px">เงื่อนไขและการรับประกัน</h2>
+    <ul class="stack" style="--gap:8px;margin:0;padding-left:20px">
+      <li>ผู้ซื้อต้องกรอก UID / ชื่อในเกมให้ถูกต้อง ร้านไม่รับผิดชอบกรณีกรอกผิด</li>
+      <li>ไอดีเกมรับประกันตามที่ระบุในหน้าสินค้า นับจากวันที่ซื้อ</li>
+      <li>บัญชีสตรีมมิ่งห้ามเปลี่ยนรหัสผ่านหรือแก้ไขโปรไฟล์ของผู้อื่น</li>
+    </ul>
+  </section>
+  <section class="card pad stack" style="--gap:12px" id="refund">
+    <h2 style="font-size:20px">นโยบายคืนเงิน</h2>
+    <p>ถ้าร้านส่งของไม่ได้ ร้านจะคืนเงินเข้ากระเป๋าในเว็บเต็มจำนวน ใช้ซื้อสินค้าอื่นได้ทันที ไม่รับคืนกรณีเปลี่ยนใจหลังได้รับโค้ดหรือไอดีแล้ว<%= contactLine ? ' ติดต่อแอดมิน LINE ' + contactLine : '' %></p>
+  </section>
+</main>
+<%- include('partials/footer') %>

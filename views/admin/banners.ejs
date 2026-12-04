@@ -1,0 +1,53 @@
+<%- include('_top', { title: 'แบนเนอร์ & ประกาศ' }) %>
+<h1>แบนเนอร์ &amp; ป้ายประกาศ</h1>
+
+<form method="post" action="/admin/announce" class="card pad stack" style="--gap:12px">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <b class="row" style="--gap:8px"><%- icon('megaphone', 18) %>ป้ายประกาศบนสุด <span class="muted small" style="font-weight:400">แถบสีส้มเหนือเมนูทุกหน้า ลูกค้ากดปิดได้ ถ้าเปลี่ยนข้อความจะขึ้นใหม่</span></b>
+  <div class="row" style="--gap:10px;align-items:flex-end">
+    <label class="fld" style="flex:3 1 300px">ข้อความ<input name="text" type="text" maxlength="160" value="<%= ann.text %>" placeholder="เช่น เติม ROV วันนี้ รับเพชรเพิ่ม 10%"></label>
+    <label class="fld" style="flex:2 1 200px">ลิงก์ (ไม่บังคับ)<input name="link" type="text" maxlength="300" value="<%= ann.link %>" placeholder="/?game=rov#topup"></label>
+    <label class="check" style="min-height:44px"><input type="checkbox" name="on" value="1" <%= ann.on ? 'checked' : '' %>>แสดงป้าย</label>
+    <button class="btn primary">บันทึก</button>
+  </div>
+</form>
+
+<% const e = edit || { title: '', subtitle: '', link: '', button_text: '', style: 'orange', sort: 0, active: 1 }; %>
+<form method="post" action="/admin/banners/<%= edit ? edit.id : 'new' %>" enctype="multipart/form-data" class="card pad stack" style="--gap:14px">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="row between"><b><%= edit ? 'แก้แบนเนอร์' : 'เพิ่มแบนเนอร์หน้าแรก' %></b><% if (edit) { %><a class="small" href="/admin/banners">ยกเลิกการแก้</a><% } %></div>
+  <div class="grid-2">
+    <label class="fld">หัวข้อ<input name="title" type="text" required maxlength="80" value="<%= e.title %>" placeholder="เช่น Flash Sale Netflix ลด 30%"></label>
+    <label class="fld">ข้อความรอง<input name="subtitle" type="text" maxlength="160" value="<%= e.subtitle %>" placeholder="เช่น วันนี้ถึงเที่ยงคืนเท่านั้น"></label>
+    <label class="fld">ลิงก์เมื่อกดปุ่ม<input name="link" type="text" maxlength="300" value="<%= e.link %>" placeholder="/#flash หรือ /?cat=stream#shop"></label>
+    <label class="fld">ข้อความบนปุ่ม<input name="button_text" type="text" maxlength="30" value="<%= e.button_text %>" placeholder="ดูเลย"></label>
+    <label class="fld">สีพื้น<select name="style">
+      <% [['orange', 'ส้ม'], ['dark', 'ดำ'], ['light', 'ขาว/เทาอ่อน']].forEach(([v, l]) => { %><option value="<%= v %>" <%= e.style === v ? 'selected' : '' %>><%= l %></option><% }) %></select></label>
+    <label class="fld">ลำดับ <span class="hint">เลขน้อยขึ้นก่อน</span><input name="sort" type="number" value="<%= e.sort %>"></label>
+    <label class="fld">เริ่มแสดง <span class="hint">เว้นว่าง = ทันที</span><input name="starts_at" type="datetime-local" value="<%= toLocal(e.starts_at) %>"></label>
+    <label class="fld">หยุดแสดง <span class="hint">เว้นว่าง = ไม่มีกำหนด</span><input name="ends_at" type="datetime-local" value="<%= toLocal(e.ends_at) %>"></label>
+  </div>
+  <div class="row" style="--gap:14px;align-items:center">
+    <% if (e.image) { %><img src="/uploads/banners/<%= e.image %>" alt="" style="width:180px;aspect-ratio:3/1;object-fit:cover;border-radius:10px"><label class="check small"><input type="checkbox" name="remove_image" value="1">ลบรูป</label><% } %>
+    <label class="filebox" style="flex:1 1 280px"><%- icon('upload', 20) %><span class="stack" style="--gap:4px"><b class="small">รูปพื้นหลัง (ไม่บังคับ) แนวนอน 3:1 เช่น 1500×500 ไม่เกิน 5 MB</b><input type="file" name="image" accept="image/jpeg,image/png,image/webp"></span></label>
+  </div>
+  <div class="row between"><label class="check"><input type="checkbox" name="active" value="1" <%= e.active ? 'checked' : '' %>>แสดงบนหน้าแรก</label><button class="btn primary"><%= edit ? 'บันทึกการแก้ไข' : 'เพิ่มแบนเนอร์' %></button></div>
+</form>
+
+<section class="stack" style="--gap:12px">
+  <% if (!rows.length) { %><div class="card empty">ยังไม่มีแบนเนอร์ หน้าแรกจะแสดงแบบปกติ</div><% } %>
+  <% rows.forEach(b => { %>
+  <article class="card pad-s row" style="--gap:16px;flex-wrap:nowrap">
+    <div class="banner mini <%= b.style %><%= b.image ? ' has-img' : '' %>"><% if (b.image) { %><img src="/uploads/banners/<%= b.image %>" alt=""><% } %><div class="txt"><b><%= b.title %></b></div></div>
+    <div class="stack grow" style="--gap:4px;min-width:0"><b><%= b.title %></b><span class="muted xs"><%= b.subtitle %></span>
+      <span class="muted xs">ลำดับ <%= b.sort %><%= b.link ? ' · ลิงก์ ' + b.link : '' %><%= b.starts_at ? ' · เริ่ม ' + thaiDate(b.starts_at, { dateStyle: 'short', timeStyle: 'short' }) : '' %><%= b.ends_at ? ' · ถึง ' + thaiDate(b.ends_at, { dateStyle: 'short', timeStyle: 'short' }) : '' %></span></div>
+    <span class="st <%= b.active ? 'ok' : 'muted' %>"><%= b.active ? 'แสดง' : 'ซ่อน' %></span>
+    <span class="row" style="--gap:6px;flex-wrap:nowrap">
+      <a class="btn sm" href="/admin/banners?edit=<%= b.id %>">แก้</a>
+      <form class="inline-form" method="post" action="/admin/banners/<%= b.id %>/toggle"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn sm"><%= b.active ? 'ซ่อน' : 'แสดง' %></button></form>
+      <form class="inline-form" method="post" action="/admin/banners/<%= b.id %>/delete" data-confirm="ลบแบนเนอร์นี้?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn sm ghost" aria-label="ลบแบนเนอร์"><%- icon('trash', 16) %></button></form>
+    </span>
+  </article>
+  <% }) %>
+</section>
+<%- include('_bottom') %>

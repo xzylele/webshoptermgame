@@ -1,0 +1,25 @@
+<%- include('partials/head', { title: 'แจ้งปัญหา' }) %>
+<%- include('partials/navbar') %>
+<main id="content" class="wrap narrow page">
+  <div class="row between" style="align-items:flex-end;--gap:16px">
+    <div class="stack" style="--gap:6px"><h1>แจ้งปัญหา</h1><p class="muted">โค้ดใช้ไม่ได้ ไอดีมีปัญหา หรือยังไม่ได้ของ แจ้งร้านได้ที่นี่ ร้านจะตอบกลับในหน้านี้</p></div>
+    <a class="btn primary" href="/support/new"><%- icon('plus', 18) %>แจ้งเรื่องใหม่</a>
+  </div>
+  <% if (!rows.length) { %>
+    <div class="card empty">ยังไม่เคยแจ้งปัญหา · ถ้าคำสั่งซื้อไหนมีปัญหา กด "แจ้งปัญหาคำสั่งซื้อนี้" ในหน้า <a href="/orders">คำสั่งซื้อของฉัน</a></div>
+  <% } else { %>
+  <div class="stack" style="--gap:10px">
+    <% rows.forEach(t => { const st = TSTATUS[t.status]; %>
+    <a class="card pad-s row tk-row" href="/support/<%= t.id %>" style="--gap:12px 18px">
+      <span class="stack grow" style="--gap:3px;flex-basis:220px">
+        <b><%= TOPICS[t.topic] %><%= t.order_id ? ' · คำสั่งซื้อ #' + t.order_id : '' %></b>
+        <span class="muted xs">เรื่อง #<%= t.id %> · อัปเดต <%= thaiDate(t.updated_at, { dateStyle: 'medium', timeStyle: 'short' }) %> · <%= t.n %> ข้อความ</span>
+      </span>
+      <% if (t.user_unread) { %><span class="st fs">ข้อความใหม่</span><% } %>
+      <span class="st <%= st.cls %>"><%= st.label %></span>
+    </a>
+    <% }) %>
+  </div>
+  <% } %>
+</main>
+<%- include('partials/footer') %>

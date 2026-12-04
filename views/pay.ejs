@@ -1,0 +1,60 @@
+<%- include('partials/head', { title: 'ชำระเงิน' }) %>
+<%- include('partials/navbar') %>
+<main id="content" class="wrap narrow page">
+  <div class="row between">
+    <h1><%= kind === 'order' ? 'ชำระเงินคำสั่งซื้อ #' + o.id : 'เติมเงินเข้ากระเป๋า' %></h1>
+    <a class="btn sm" href="<%= kind === 'order' ? '/orders' : '/wallet' %>">กลับ</a>
+  </div>
+  <div class="split">
+    <section class="card pad primary stack" style="--gap:20px;align-items:center;text-align:center">
+      <% if (o.status === 'verifying') { %>
+        <span class="st run" style="align-self:center">ส่งสลิปแล้ว รอแอดมินตรวจสอบ</span>
+        <p class="muted">ปกติใช้เวลาไม่นานในเวลาทำการ<%= contactHours ? ' (' + contactHours + ')' : '' %> รีเฟรชหน้านี้เพื่อดูสถานะล่าสุด ส่งสลิปใหม่ได้ถ้าแนบผิด</p>
+      <% } else { %>
+        <h2 style="font-size:24px">สแกน QR เพื่อชำระเงิน</h2>
+      <% } %>
+      <% if (qr) { %>
+        <div class="qrbox"><img src="<%= qr %>" alt="QR PromptPay ยอด <%= baht(amount) %>" width="320" height="320"></div>
+        <% if (ppName) { %><span class="small">ชื่อบัญชี <b><%= ppName %></b></span><% } %>
+      <% } else { %>
+        <div class="qrbox ph" style="aspect-ratio:1;color:#5B5B63">ร้านยังไม่ได้ตั้งค่า PromptPay<br>ติดต่อแอดมิน</div>
+      <% } %>
+      <div class="stack" style="--gap:4px"><span class="muted small">ยอดที่ต้องชำระ</span><span class="price" style="font-size:40px"><%= baht(amount) %></span></div>
+      <% if (expiresAt && o.status === 'pending_payment') { %>
+        <span class="badge" style="font-size:14px;padding:6px 14px"><%- icon('clock', 16) %>ชำระภายใน <span data-expires="<%= expiresAt %>">30:00</span> นาที</span>
+      <% } %>
+      <ol class="stack small" style="--gap:8px;text-align:left;margin:0;padding-left:20px;max-width:440px;width:100%">
+        <li>เปิดแอปธนาคารหรือ TrueMoney แล้วสแกน QR</li>
+        <li>ตรวจยอดเงินให้ตรง <b><%= baht(amount) %></b></li>
+        <li>โอนแล้วแนบสลิปด้านล่าง แอดมินตรวจแล้ว<%= kind === 'order' ? 'ระบบส่งของให้' : 'ยอดเข้ากระเป๋า' %>ทันที</li>
+      </ol>
+      <form method="post" action="<%= action %>/slip" enctype="multipart/form-data" class="stack" style="--gap:12px;width:100%;max-width:440px">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label class="filebox"><span style="color:var(--accent-text)"><%- icon('upload', 22) %></span><span class="stack" style="--gap:4px;text-align:left"><b>แนบสลิปการโอน</b><input type="file" name="slip" accept="image/jpeg,image/png,image/webp" required></span></label>
+        <button class="btn primary lg"><%= o.status === 'verifying' ? 'ส่งสลิปใหม่' : 'ส่งสลิป' %></button>
+      </form>
+      <% if (o.status === 'pending_payment') { %>
+      <form method="post" action="<%= action %>/cancel" style="margin:0" data-confirm="ยกเลิกรายการนี้?">
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><button class="linkbtn small" style="color:var(--muted)">ยกเลิก<%= kind === 'order' ? 'คำสั่งซื้อ' : 'การเติมเงิน' %></button>
+      </form>
+      <% } %>
+    </section>
+    <% if (kind === 'order') { %>
+    <aside class="card pad side stack" style="--gap:14px" aria-label="สรุปคำสั่งซื้อ">
+      <span class="disp" style="font-size:20px;font-weight:600">คำสั่งซื้อ #<%= o.id %></span>
+      <% o.items.forEach(it => { %>
+        <div class="row" style="--gap:12px;flex-wrap:nowrap"><span class="tile sm"><%= it.short %></span>
+          <div class="stack grow" style="--gap:2px"><b class="small"><%= it.title %><%= it.qty > 1 ? ' × ' + it.qty : '' %></b><% if (it.target) { %><span class="muted xs"><%= it.target %><%= it.server ? ' · ' + it.server : '' %></span><% } %></div>
+          <span class="small"><%= baht(it.lineTotal) %></span></div>
+      <% }) %>
+      <hr class="hr">
+      <div class="stack small" style="--gap:8px">
+        <div class="row between"><span class="muted">ราคาสินค้า</span><span><%= baht(o.subtotal) %></span></div>
+        <%- include('partials/discounts', { o }) %>
+      </div>
+      <div class="row between" style="align-items:baseline"><b>รวม</b><span class="price" style="font-size:24px"><%= baht(o.total) %></span></div>
+    </aside>
+    <% } %>
+  </div>
+</main>
+<%- include('partials/footer') %>

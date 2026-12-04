@@ -1,0 +1,5 @@
+<%# Discount lines of an order (coupon / member tier / points). Orders from before the split only have o.discount. %>
+<% const split = (o.coupon_discount || 0) + (o.tier_discount || 0) + (o.points_discount || 0); %>
+<% if (o.tier_discount) { %><div class="row between"><span class="muted">ส่วนลดสมาชิก <%= o.tier_name || '' %></span><span>−<%= baht(o.tier_discount) %></span></div><% } %>
+<% if (o.coupon_discount || (!split && o.discount)) { %><div class="row between"><span class="muted">ส่วนลด <%= o.coupon || '' %></span><span>−<%= baht(o.coupon_discount || o.discount) %></span></div><% } %>
+<% if (o.points_discount) { %><div class="row between"><span class="muted">ใช้ <%= Number(o.points_used).toLocaleString() %> แต้ม</span><span>−<%= baht(o.points_discount) %></span></div><% } %>

@@ -1,0 +1,29 @@
+<%- include('partials/head', { title: 'รีวิวจากลูกค้า' }) %>
+<%- include('partials/navbar') %>
+<main id="content" class="wrap page">
+  <div class="row between" style="align-items:flex-end;--gap:20px">
+    <div class="rv-sum">
+      <div class="stack" style="--gap:6px"><h1>รีวิวจากลูกค้า</h1>
+        <% if (stats.n) { %><div class="row" style="--gap:10px"><span class="big"><%= stats.avg %></span><span class="stack" style="--gap:4px"><%- stars(stats.avg, 20) %><span class="muted small">จาก <%= stats.n.toLocaleString() %> รีวิว · รีวิวได้เฉพาะคนที่ซื้อจริง</span></span></div><% } %></div>
+      <% if (stats.n) { %>
+      <nav class="dist" aria-label="กรองตามคะแนน">
+        <% stats.dist.forEach(d => { %><a href="/reviews?kind=<%= kind %>&star=<%= d.stars %>" style="color:inherit<%= star === d.stars ? ';font-weight:700' : '' %>"><%= d.stars %> ★</a><span class="bar"><i style="width:<%= Math.round(d.n / stats.n * 100) %>%"></i></span><span><%= d.n %></span><% }) %>
+      </nav>
+      <% } %>
+    </div>
+  </div>
+  <nav class="pills" aria-label="หมวดรีวิว">
+    <% kinds.forEach(k => { %><a class="pill <%= k.id === kind ? 'on' : '' %>" href="/reviews?kind=<%= k.id %><%= star ? '&star=' + star : '' %>"><%= k.label %></a><% }) %>
+    <% if (star) { %><a class="pill" href="/reviews?kind=<%= kind %>">ล้าง <%= star %> ดาว ✕</a><% } %>
+  </nav>
+  <% if (!rows.length) { %><div class="card empty">ยังไม่มีรีวิวในหมวดนี้</div><% } %>
+  <div class="rv-grid"><% rows.forEach(r => { %><%- include('partials/review-card', { r }) %><% }) %></div>
+  <% if (page > 1 || more) { %>
+  <div class="row" style="justify-content:center">
+    <% if (page > 1) { %><a class="btn" href="/reviews?kind=<%= kind %><%= star ? '&star=' + star : '' %>&page=<%= page - 1 %>">ก่อนหน้า</a><% } %>
+    <span class="muted small">หน้า <%= page %></span>
+    <% if (more) { %><a class="btn" href="/reviews?kind=<%= kind %><%= star ? '&star=' + star : '' %>&page=<%= page + 1 %>">ถัดไป</a><% } %>
+  </div>
+  <% } %>
+</main>
+<%- include('partials/footer') %>

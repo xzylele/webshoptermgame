@@ -1,0 +1,26 @@
+<%- include('_top', { title: 'ไอดีที่ลงขาย' }) %>
+<div class="row between" style="align-items:flex-end">
+  <div class="stack" style="--gap:4px"><h1>ไอดีที่ลงขาย</h1><span class="muted small">ข้อมูลล็อกอินถูกเข้ารหัส และแสดงให้ผู้ซื้อหลังชำระเงินเท่านั้น</span></div>
+  <a class="btn primary" href="/admin/listings/new"><%- icon('plus', 18) %>ลงขายไอดีใหม่</a>
+</div>
+<% const LS = { draft: ['muted','ฉบับร่าง'], active: ['ok','ลงขาย'], reserved: ['wait','ถูกจอง (รอชำระ)'], sold: ['run','ขายแล้ว'], hidden: ['muted','ซ่อนไว้'] }; %>
+<% if (!rows.length) { %><div class="card empty">ยังไม่มีไอดี · <a href="/admin/listings/new">ลงขายไอดีแรก</a></div><% } %>
+<div class="prod-grid">
+<% rows.forEach(l => { %>
+  <article class="card prod" style="padding:14px">
+    <% if (l.images[0]) { %><img class="thumb" src="<%= l.images[0] %>" alt="" loading="lazy"><% } else { %><div class="thumb ph">ไม่มีรูป</div><% } %>
+    <div class="row between" style="--gap:8px;flex-wrap:nowrap"><b><%= l.title %></b><span class="st <%= LS[l.status][0] %>"><%= LS[l.status][1] %></span></div>
+    <span class="muted xs"><%= l.game_name %> · <%= l.subtitle %><%= l.cred_enc ? '' : ' · ยังไม่ใส่ข้อมูลล็อกอิน' %></span>
+    <div class="row between" style="margin-top:auto"><span class="price"><%= baht(l.price) %></span>
+      <span class="row" style="--gap:6px">
+        <% if (!['reserved','sold'].includes(l.status)) { %>
+        <form class="inline-form" method="post" action="/admin/listings/<%= l.id %>/status"><input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn sm" name="status" value="<%= l.status === 'active' ? 'hidden' : 'active' %>"><%= l.status === 'active' ? 'ซ่อน' : 'ลงขาย' %></button></form>
+        <% } %>
+        <a class="btn sm" href="/admin/listings/<%= l.id %>">แก้ไข</a>
+        <a class="btn sm ghost" href="/listing/<%= l.id %>" target="_blank">ดู</a>
+      </span></div>
+  </article>
+<% }) %>
+</div>
+<%- include('_bottom') %>

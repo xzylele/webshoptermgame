@@ -1,0 +1,53 @@
+<%- include('_top') %>
+<div class="row between">
+  <div class="stack" style="--gap:4px"><h1>ภาพรวมวันนี้</h1><span class="muted small"><%= new Date().toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'full' }) %></span></div>
+  <a class="btn" href="/">ดูหน้าร้าน</a>
+</div>
+<% if (noPromptPay) { %><div class="flash error">ยังไม่ได้ตั้ง PromptPay ID ลูกค้าจะยังสแกนจ่ายไม่ได้ · <a href="/admin/settings">ตั้งค่าตอนนี้</a></div><% } %>
+<div class="kpis">
+  <div class="card kpi"><span class="muted small">ยอดขายวันนี้</span><span class="v"><%= baht(today.sales) %></span><span class="muted xs"><%= today.n %> คำสั่งซื้อที่ชำระแล้ว</span></div>
+  <div class="card kpi"><span class="muted small">ยอดขาย 7 วัน</span><span class="v"><%= baht(week.sales) %></span><span class="muted xs">นับเฉพาะที่ชำระแล้ว</span></div>
+  <div class="card kpi"><span class="muted small">ต้องจัดการ</span><span class="v"><%= counts.verify + counts.todo + counts.topups + counts.tickets %></span><span class="muted xs">สลิป <%= counts.verify %> · ส่งของ <%= counts.todo %> · เติมเงิน <%= counts.topups %> · ลูกค้าแจ้งปัญหา <%= counts.tickets %></span></div>
+  <div class="card kpi"><span class="muted small">เงินในกระเป๋าลูกค้า</span><span class="v"><%= baht(balances) %></span><span class="muted xs">ยอดที่ลูกค้าเติมไว้แต่ยังไม่ใช้</span></div>
+</div>
+<div class="split">
+  <section class="card pad-s primary stack" style="--gap:10px">
+    <div class="row between"><h2 style="font-size:18px">รอตรวจสลิป</h2><a class="btn sm" href="/admin/orders?f=verify">ดูทั้งหมด</a></div>
+    <% if (!verifying.length) { %><p class="muted small">ไม่มีสลิปรอตรวจ</p><% } %>
+    <% verifying.forEach(o => { %>
+      <div class="row between small" style="border-top:1px solid var(--line);padding-top:10px">
+        <a href="/admin/orders/<%= o.id %>"><b>#<%= o.id %></b> · <%= o.customer %></a><span class="price" style="font-size:16px"><%= baht(o.total) %></span>
+        <span class="row" style="--gap:6px"><a class="btn sm" href="/admin/orders/<%= o.id %>">ดูสลิป</a>
+        <form class="inline-form" method="post" action="/admin/orders/<%= o.id %>/approve" data-confirm="ยืนยันว่าได้รับเงิน <%= baht(o.total) %> แล้ว?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn primary sm">ยืนยันรับเงิน</button></form></span>
+      </div>
+    <% }) %>
+    <div class="row between" style="margin-top:12px"><h2 style="font-size:18px">รายการที่ต้องส่งของ</h2><a class="btn sm" href="/admin/orders?f=todo">ดูทั้งหมด</a></div>
+    <% if (!todo.length) { %><p class="muted small">ไม่มีงานค้าง</p><% } %>
+    <% todo.forEach(i => { %>
+      <div class="row between small" style="border-top:1px solid var(--line);padding-top:10px">
+        <span class="stack" style="--gap:2px"><b><%= i.title %><%= i.qty > 1 ? ' × ' + i.qty : '' %></b><span class="muted xs">#<%= i.order_id %> · <%= i.customer %><%= i.target ? ' → ' + i.target : '' %><%= i.server ? ' (' + i.server + ')' : '' %></span></span>
+        <span class="st <%= ITEM_STATUS[i.status].cls %>"><%= i.delivery === 'code' && i.status === 'pending' ? 'รอโค้ดเข้าคลัง' : ITEM_STATUS[i.status].label %></span>
+        <a class="btn sm" href="/admin/orders/<%= i.order_id %>">จัดการ</a>
+      </div>
+    <% }) %>
+  </section>
+  <aside class="side stack" style="--gap:16px">
+  <section class="card pad-s stack" style="--gap:10px">
+    <div class="row between"><h2 style="font-size:18px">ลูกค้าแจ้งปัญหา</h2><a class="btn sm" href="/admin/tickets">ดูทั้งหมด</a></div>
+    <% if (!openTickets.length) { %><p class="muted small">ไม่มีเรื่องรอตอบ</p><% } %>
+    <% openTickets.forEach(t => { %>
+      <a href="/admin/tickets/<%= t.id %>" class="row between small" style="text-decoration:none;color:var(--text);border-top:1px solid var(--line);padding-top:10px">
+        <span class="stack" style="--gap:2px"><b><%= TOPICS[t.topic] || t.topic %></b><span class="muted xs"><%= t.name %><%= t.order_id ? ' · คำสั่งซื้อ #' + t.order_id : '' %></span></span>
+        <span class="st wait">รอตอบ</span></a>
+    <% }) %>
+  </section>
+  <section class="card pad-s stack" style="--gap:10px">
+    <div class="row between"><h2 style="font-size:18px">โค้ดใกล้หมด</h2><a class="btn sm" href="/admin/codes">เติมสต็อก</a></div>
+    <% if (!lowStock.length) { %><p class="muted small">สต็อกโค้ดยังพอ</p><% } %>
+    <% lowStock.forEach(p => { %>
+      <a href="/admin/codes?p=<%= p.id %>" class="row between small" style="text-decoration:none;color:var(--text)"><span><%= p.title %> · <%= p.subtitle %></span><span class="st <%= p.left === 0 ? 'bad' : 'wait' %>"><%= p.left === 0 ? 'หมด' : 'เหลือ ' + p.left %></span></a>
+    <% }) %>
+  </section>
+  </aside>
+</div>
+<%- include('_bottom') %>

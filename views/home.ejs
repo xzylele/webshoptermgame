@@ -1,0 +1,265 @@
+<%- include('partials/head') %>
+<%- include('partials/navbar') %>
+<main id="content" class="wrap main">
+  <% if (banners.length) { %>
+  <section class="banners" aria-label="โปรโมชัน" data-slider>
+    <div class="track">
+      <% banners.forEach((b, i) => { %>
+      <article class="banner <%= b.style %><%= b.image ? ' has-img' : '' %>" aria-roledescription="slide" aria-label="<%= i + 1 %> จาก <%= banners.length %>">
+        <% if (b.image) { %><img src="/uploads/banners/<%= b.image %>" alt="" <%= i ? 'loading="lazy"' : '' %>><% } %>
+        <div class="txt">
+          <h2><%= b.title %></h2>
+          <% if (b.subtitle) { %><p><%= b.subtitle %></p><% } %>
+          <% if (b.link) { %><a class="btn <%= b.style === 'orange' ? '' : 'primary' %>" href="<%= b.link %>"><%= b.button_text || 'ดูเลย' %></a><% } %>
+        </div>
+      </article>
+      <% }) %>
+    </div>
+    <% if (banners.length > 1) { %><div class="dots"><% banners.forEach((b, i) => { %><button type="button" aria-label="แบนเนอร์ที่ <%= i + 1 %>" <%- i === 0 ? 'aria-current="true"' : '' %>></button><% }) %></div><% } %>
+  </section>
+  <% } %>
+
+  <section class="hero" aria-label="แนะนำร้าน">
+    <div class="stack" style="flex:1 1 440px;--gap:20px">
+      <div class="row" style="--gap:10px"><span class="chip">ใส่ UID แล้วจ่ายได้เลย</span>
+        <% if (shopRating.n) { %><a class="chip" href="/reviews" style="text-decoration:none">★ <%= shopRating.avg %> จาก <%= shopRating.n.toLocaleString() %> รีวิว</a><% } %></div>
+      <h1>เติมเกม ซื้อไอดี ไอเทม<br><span class="accent">และโค้ดสตรีมมิ่ง</span> ครบในที่เดียว</h1>
+      <p>ใส่ UID เลือกแพ็กเกจ แล้วจ่ายผ่าน PromptPay หรือยอดเงินในเว็บ โค้ดและไอดีส่งให้ทันทีหลังชำระเงิน</p>
+      <div class="row">
+        <a class="btn primary lg" href="#topup">เริ่มเติมเกม</a>
+        <a class="btn lg ghost" href="/?cat=id#shop">ดูไอดี &amp; โค้ด</a>
+      </div>
+    </div>
+    <div class="tiles">
+      <a class="t" href="#topup"><span class="i">UID</span><b>เติมเกม</b><small><%= games.slice(0, 4).map(g => g.name).join(', ') %></small></a>
+      <a class="t" href="/?cat=id#shop"><span class="i">ID</span><b>ไอดีเกม</b><small>ได้ข้อมูลล็อกอินทันทีหลังจ่าย</small></a>
+      <a class="t" href="/?cat=item#shop"><span class="i">IT</span><b>ไอเทมเกม</b><small>แอดมินส่งเข้าเกมให้</small></a>
+      <a class="t" href="/?cat=stream#shop"><span class="i">4K</span><b>Netflix · Disney+ · Spotify</b><small>รับโค้ดทันทีหลังจ่าย</small></a>
+    </div>
+  </section>
+
+  <% if (flashSale.live.length || flashSale.soon.length) { %>
+  <section id="flash" class="flash-sale stack" style="--gap:20px;scroll-margin-top:130px" aria-labelledby="flash-h">
+    <div class="row between" style="align-items:flex-end;--gap:12px">
+      <div class="row" style="--gap:12px">
+        <h2 id="flash-h" class="row" style="--gap:8px"><%- icon('bolt', 26) %>Flash Sale</h2>
+        <% if (flashSale.endsAt) { %><span class="cd-box">จบใน <b data-countdown="<%= flashSale.endsAt %>">--:--:--</b></span><% } %>
+      </div>
+      <span class="muted small">ราคาพิเศษช่วงเวลาจำกัด ของหมดแล้วหมดเลย</span>
+    </div>
+    <% if (flashSale.live.length) { %>
+    <div class="prod-grid">
+      <% flashSale.live.forEach(i => { const f = i.flash; %>
+      <article class="card prod fs-card">
+        <div class="row" style="--gap:12px;flex-wrap:nowrap"><span class="tile"><%= i.short %></span>
+          <div class="stack" style="--gap:2px;min-width:0"><h3><%= i.title %></h3>
+            <span class="muted xs">จบใน <span data-countdown="<%= f.endsAt %>">--:--:--</span><%= f.perUser ? ' · จำกัด ' + f.perUser + ' ชิ้น/คน' : '' %></span></div></div>
+        <div class="pricebox"><span class="price sale"><%= baht(i.price) %></span><s class="was"><%= baht(i.listPrice) %></s><span class="off">-<%= f.percent %>%</span></div>
+        <% if (f.limit != null) { %>
+        <div class="stack" style="--gap:4px"><span class="meter fs"><i style="width:<%= Math.min(100, Math.round(f.sold / f.limit * 100)) %>%"></i></span>
+          <span class="xs muted"><%= f.left <= 3 ? 'เหลือ ' + f.left + ' ชิ้นสุดท้าย!' : 'ขายแล้ว ' + f.sold + ' / ' + f.limit %></span></div>
+        <% } %>
+        <% if (i.refType === 'product' && !i.needsTarget) { %>
+        <form method="post" action="/cart/add" style="margin-top:auto">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="ref_type" value="product"><input type="hidden" name="ref_id" value="<%= i.refId %>">
+          <button class="btn primary sm" name="action" value="buy" style="width:100%">ซื้อเลย</button>
+        </form>
+        <% } else { %>
+        <a class="btn primary sm" style="margin-top:auto" href="<%= i.refType === 'package' ? i.link.replace('#topup', '&pkg=' + i.refId + '#topup') : i.link %>">ซื้อเลย</a>
+        <% } %>
+      </article>
+      <% }) %>
+    </div>
+    <% } %>
+    <% if (flashSale.soon.length) { %>
+    <div class="stack" style="--gap:10px">
+      <b class="small">เร็ว ๆ นี้</b>
+      <div class="row" style="--gap:10px">
+        <% flashSale.soon.forEach(i => { %><span class="chip soon"><%= i.title %> · <b><%= baht(i.salePrice) %></b> · เริ่ม <%= thaiDate(i.startsAt, { timeStyle: 'short', dateStyle: 'short' }) %></span><% }) %>
+      </div>
+    </div>
+    <% } %>
+  </section>
+  <% } %>
+
+  <section id="topup" class="stack" style="--gap:24px;scroll-margin-top:130px">
+    <div class="stack" style="--gap:6px">
+      <h2>เติมเกมด่วน</h2>
+      <p class="muted">เลือกเกม → ใส่ <%= game ? game.uid_label : 'UID' %> → เลือกแพ็กเกจ → ชำระเงิน</p>
+    </div>
+    <% if (!game) { %>
+      <div class="card empty">ยังไม่มีเกมเปิดขาย</div>
+    <% } else { %>
+    <form id="topup-form" method="post" action="/buy" class="split">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="ref_type" value="package">
+      <div class="card pad primary stack" style="--gap:24px">
+        <div class="stack" style="--gap:12px">
+          <span class="disp" style="font-size:18px;font-weight:600">1. เลือกเกม</span>
+          <nav class="games" aria-label="เลือกเกม">
+            <% games.forEach(g => { %><a class="pill <%= g.id === game.id ? 'on' : '' %>" href="/?game=<%= g.slug %>#topup" <%- g.id === game.id ? 'aria-current="true"' : '' %>><%= g.name %></a><% }) %>
+          </nav>
+        </div>
+        <% const mine = savedTargets.get('game:' + game.id) || []; const last = mine[0]; %>
+        <div class="grid-2">
+          <label class="fld">2. <%= game.uid_label %><input name="target" type="text" required maxlength="100" placeholder="ใส่ <%= game.uid_label %> ของคุณ" autocomplete="off" value="<%= last ? last.target : '' %>"></label>
+          <% if (game.needs_server) { %>
+          <label class="fld">เซิร์ฟเวอร์<input name="server" type="text" required maxlength="50" placeholder="เช่น Asia" value="<%= last ? last.server : '' %>"></label>
+          <% } %>
+        </div>
+        <% if (mine.length) { %>
+        <div class="saved-uids" role="group" aria-label="<%= game.uid_label %> ที่เคยใช้">
+          <span class="muted xs">ที่เคยใช้:</span>
+          <% mine.forEach((s, i) => { %><button type="button" class="uid-chip" data-fill-target="<%= s.target %>" data-fill-server="<%= s.server %>" aria-pressed="<%= i === 0 ? 'true' : 'false' %>"><b><%= s.nickname || s.target %></b><% if (s.nickname || s.server) { %><span class="xs"><%= s.nickname ? s.target : '' %><%= s.server ? (s.nickname ? ' · ' : '') + s.server : '' %></span><% } %></button><% }) %>
+          <a class="xs" href="/account#saved-uids">จัดการ</a>
+        </div>
+        <% } %>
+        <fieldset class="stack" style="--gap:12px;border:0;padding:0;margin:0">
+          <legend class="disp" style="font-size:18px;font-weight:600;margin-bottom:12px">3. เลือกแพ็กเกจ · <%= game.name %>
+            <% if (gameRating) { %><a class="rate" href="/reviews?kind=topup" style="font-family:'IBM Plex Sans Thai',sans-serif;font-weight:400;margin-left:8px;text-decoration:none"><%- stars(gameRating.avg, 14) %><b><%= gameRating.avg %></b>(<%= gameRating.n %>)</a><% } %></legend>
+          <div class="opts">
+            <% const pick = packages.some(p => p.id === pickPkg) ? pickPkg : (packages[0] && packages[0].id);
+               packages.forEach((p) => { const sp = saleOf('package', p.id); const now = sp && sp.sale_price < p.price ? sp.sale_price : p.price; %>
+            <label class="opt<%= now < p.price ? ' fs-opt' : '' %>"><input type="radio" name="ref_id" value="<%= p.id %>" <%= p.id === pick ? 'checked' : '' %> required data-label="<%= unitOf(p) %>" data-price="<%= baht(now) %>"><span><b><%= unitOf(p) %></b><%- priceTag('package', p.id, p.price, 16) %></span></label>
+            <% }) %>
+          </div>
+        </fieldset>
+        <fieldset class="stack" style="--gap:12px;border:0;padding:0;margin:0">
+          <legend class="disp" style="font-size:18px;font-weight:600;margin-bottom:12px">4. ช่องทางชำระเงิน</legend>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="method" value="promptpay" checked data-label="PromptPay QR"><span><b>PromptPay QR</b><small class="muted">สแกนจ่ายทุกธนาคาร</small></span></label>
+            <label class="opt"><input type="radio" name="method" value="wallet" data-label="ยอดเงินในเว็บ"><span><b>ยอดเงินในเว็บ</b><small class="muted"><%= user ? 'คงเหลือ ' + baht(user.balance) : 'เข้าสู่ระบบเพื่อใช้' %></small></span></label>
+          </div>
+        </fieldset>
+      </div>
+      <aside class="card pad side stack sticky-side" style="--gap:16px" aria-label="สรุปคำสั่งซื้อ">
+        <span class="disp" style="font-size:20px;font-weight:600">สรุปคำสั่งซื้อ</span>
+        <div class="stack small" style="--gap:10px">
+          <div class="row between"><span class="muted">เกม</span><b><%= game.name %></b></div>
+          <div class="row between"><span class="muted">แพ็กเกจ</span><b id="sum-pkg">-</b></div>
+          <div class="row between"><span class="muted">ชำระผ่าน</span><b id="sum-method">PromptPay QR</b></div>
+        </div>
+        <hr class="hr">
+        <div class="row between" style="align-items:baseline"><b>ยอดชำระ</b><span class="price" style="font-size:28px" id="sum-price">-</span></div>
+        <button type="submit" class="btn primary lg" name="action" value="buy">ชำระเงิน</button>
+        <button type="submit" class="btn" name="action" value="cart">ใส่ตะกร้า</button>
+        <p class="muted xs row" style="--gap:8px;flex-wrap:nowrap;align-items:flex-start"><%- icon('shield', 16, 'style="flex:none;margin-top:2px"') %>ตรวจ <%= game.uid_label %> ให้ถูกก่อนชำระ แอดมินจะเติมเข้าบัญชีตามที่กรอก</p>
+      </aside>
+    </form>
+    <% } %>
+  </section>
+
+  <% if (topSellers.length >= 3) { %><%- include('partials/suggest', { title: 'ขายดีตอนนี้', hint: 'นับจากยอดขาย 7 วันล่าสุด', cards: topSellers, id: 'best' }) %><% } %>
+
+  <section id="shop" class="stack" style="--gap:24px;scroll-margin-top:130px">
+    <div class="row between" style="align-items:flex-end;--gap:16px">
+      <div class="stack" style="--gap:6px">
+        <h2>สินค้าทั้งหมด</h2>
+        <p class="muted">ไอดีเกม ไอเทม โค้ดพรีเมียมสตรีมมิ่ง และบัตรเติมเงิน<% if (cat === 'id' && idRating) { %> · <span class="rate"><%- stars(idRating.avg, 13) %><b><%= idRating.avg %></b>จากผู้ซื้อไอดี <%= idRating.n %> คน</span><% } %></p>
+      </div>
+      <nav class="pills" aria-label="หมวดสินค้า">
+        <% cats.forEach(c => { %><a class="pill <%= c.id === cat ? 'on' : '' %>" href="/?cat=<%= c.id %><%= game ? '&game=' + game.slug : '' %>#shop" <%- c.id === cat ? 'aria-current="true"' : '' %>><%= c.label %></a><% }) %>
+      </nav>
+    </div>
+
+    <% if (cat === 'id' && idOptions.total) { const F = idFilter; %>
+      <details class="card id-filter-box" open <%- idFiltered ? '' : 'data-collapse-mobile' %>>
+      <summary><%- icon('search', 16) %>ตัวกรองไอดี<% if (idFiltered) { %> <span class="badge">กำลังกรอง</span><% } %></summary>
+      <form method="get" action="/#shop" class="id-filter" aria-label="กรองไอดีเกม">
+        <input type="hidden" name="cat" value="id">
+        <label class="fld">เกม<select name="g" data-autosubmit="rank">
+          <option value="">ทุกเกม (<%= idOptions.total %>)</option>
+          <% idOptions.games.forEach(g => { %><option value="<%= g.slug %>" <%= F.game && F.game.slug === g.slug ? 'selected' : '' %>><%= g.name %> (<%= g.n %>)</option><% }) %>
+        </select></label>
+        <label class="fld">แรงก์<select name="rank" <%= idOptions.ranks.length ? '' : 'disabled' %>>
+          <option value="">ทุกแรงก์</option>
+          <% idOptions.ranks.forEach(r => { %><option value="<%= r.rank_name %>" <%= F.rank === r.rank_name ? 'selected' : '' %>><%= r.rank_name %> (<%= r.n %>)</option><% }) %>
+        </select></label>
+        <label class="fld">ราคา<select name="price">
+          <option value="">ทุกราคา</option>
+          <% PRICES.forEach(([a, b]) => { const v = a + '-' + b; %><option value="<%= v %>" <%= F.price && F.price.join('-') === v ? 'selected' : '' %>><%= b ? `฿${a.toLocaleString()}–${b.toLocaleString()}` : `฿${a.toLocaleString()} ขึ้นไป` %></option><% }) %>
+        </select></label>
+        <label class="fld">สกินอย่างน้อย<input name="skins" type="number" min="1" inputmode="numeric" value="<%= F.skins || '' %>" placeholder="เช่น 100"></label>
+        <label class="fld">ฮีโร่/ตัวละครอย่างน้อย<input name="heroes" type="number" min="1" inputmode="numeric" value="<%= F.heroes || '' %>" placeholder="เช่น 50"></label>
+        <label class="fld">คำค้น<input name="w" type="search" maxlength="60" value="<%= F.word %>" placeholder="ชื่อสกิน, เปลี่ยนเมลได้…"></label>
+        <label class="fld">เรียงตาม<select name="sort">
+          <% Object.entries(SORTS).forEach(([k, s]) => { %><option value="<%= k %>" <%= F.sort === k ? 'selected' : '' %>><%= s.label %></option><% }) %>
+        </select></label>
+        <div class="row id-filter-act" style="--gap:8px">
+          <button class="btn primary"><%- icon('search', 16) %>ค้นหา</button>
+          <% if (idFiltered) { %><a class="btn" href="/?cat=id#shop">ล้างตัวกรอง</a><% } %>
+        </div>
+      </form>
+      </details>
+      <% if (idFiltered) { %><p class="muted small" role="status" style="margin:-8px 0 0">พบ <b><%= items.length %></b> ไอดี<%= items.length >= 60 ? ' (แสดง 60 อันแรก)' : '' %></p><% } %>
+    <% } %>
+
+    <% if (!items.length) { %>
+      <div class="card empty"><%= cat === 'id' && idFiltered ? 'ไม่มีไอดีที่ตรงกับตัวกรอง ลองลดเงื่อนไขลง หรือกด "ล้างตัวกรอง"' : 'ยังไม่มีสินค้าในหมวดนี้' %></div>
+    <% } else if (cat === 'id') { %>
+      <div class="prod-grid">
+        <% items.forEach(l => { %>
+        <article class="card prod">
+          <% if (l.images[0]) { %><img class="thumb" src="<%= l.images[0] %>" alt="" loading="lazy"><% } else { %><div class="thumb ph">รูปไอดี</div><% } %>
+          <div class="row" style="--gap:12px;flex-wrap:nowrap"><span class="tile sm"><%= l.short %></span>
+            <div class="stack" style="--gap:2px;min-width:0"><h3><%= l.title %></h3><span class="muted small"><%= l.subtitle %></span></div></div>
+          <% const fx = [l.rank_name, l.skins != null && `สกิน ${l.skins}`, l.heroes != null && `ฮีโร่/ตัวละคร ${l.heroes}`].filter(Boolean); %>
+          <% if (fx.length) { %><div class="id-facts muted xs"><%= fx.join(' · ') %></div><% } %>
+          <div class="row" style="--gap:6px"><% l.tags.split(',').filter(t => t.trim()).slice(0, 2).forEach(t => { %><span class="badge"><%= t.trim() %></span><% }) %></div>
+          <div class="row between" style="margin-top:auto"><%- priceTag('listing', l.id, l.price) %><a class="btn primary sm" href="/listing/<%= l.id %>">ดูรายละเอียด</a></div>
+        </article>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <div class="prod-grid">
+        <% items.forEach(p => { %>
+        <article class="card prod">
+          <div class="row" style="--gap:14px;flex-wrap:nowrap"><span class="tile"><%= p.short %></span>
+            <div class="stack" style="--gap:4px;min-width:0"><h3><%= p.title %></h3><span class="muted small"><%= p.subtitle %></span>
+              <% const pr = productRatings.get(p.id); if (pr) { %><span class="rate"><%- stars(pr.avg, 13) %><b><%= pr.avg %></b>(<%= pr.n %> รีวิว)</span><% } %></div></div>
+          <div class="row" style="--gap:6px">
+            <% if (p.tag) { %><span class="badge"><%= p.tag %></span><% } %>
+            <% if (p.soldOut) { %><span class="st muted">สินค้าหมด</span><% } else if (p.stock !== null && p.stock < 5) { %><span class="st wait">เหลือ <%= p.stock %></span><% } %>
+          </div>
+          <form method="post" action="/cart/add" class="stack" style="--gap:10px;margin-top:auto">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input type="hidden" name="ref_type" value="product"><input type="hidden" name="ref_id" value="<%= p.id %>">
+            <% if (p.delivery === 'manual' && p.target_label) { %>
+              <% const ps = savedTargets.get('product:' + p.id) || []; %>
+              <label class="fld xs"><span class="sr"><%= p.target_label %></span><input name="target" type="text" required maxlength="100" placeholder="<%= p.target_label %>" value="<%= ps[0] ? ps[0].target : '' %>" <%- ps.length ? 'list="sv-p' + p.id + '"' : '' %> autocomplete="off"></label>
+              <% if (ps.length) { %><datalist id="sv-p<%= p.id %>"><% ps.forEach(s => { %><option value="<%= s.target %>"><%= s.nickname %></option><% }) %></datalist><% } %>
+            <% } %>
+            <div class="row between"><%- priceTag('product', p.id, p.price) %>
+              <% if (p.soldOut) { %><button class="btn sm" type="button" disabled>หมด</button><% } else { %>
+              <span class="row" style="--gap:6px"><button class="btn sm" name="action" value="cart">ใส่ตะกร้า</button><button class="btn primary sm" name="action" value="buy"><%= p.kind === 'item' ? 'ซื้อเลย' : 'ซื้อโค้ด' %></button></span><% } %>
+            </div>
+          </form>
+        </article>
+        <% }) %>
+      </div>
+    <% } %>
+  </section>
+
+  <% if (shopRating.n) { %>
+  <section id="reviews" class="stack" style="--gap:24px" aria-labelledby="rv-h">
+    <div class="row between" style="align-items:flex-end;--gap:16px">
+      <div class="rv-sum">
+        <div class="stack" style="--gap:6px"><h2 id="rv-h">รีวิวจากลูกค้า</h2>
+          <div class="row" style="--gap:10px"><span class="big"><%= shopRating.avg %></span><span class="stack" style="--gap:4px"><%- stars(shopRating.avg, 20) %><span class="muted small">จาก <%= shopRating.n.toLocaleString() %> รีวิว</span></span></div></div>
+        <div class="dist" aria-label="สัดส่วนคะแนน">
+          <% shopRating.dist.forEach(d => { %><span><%= d.stars %> ★</span><span class="bar"><i style="width:<%= Math.round(d.n / shopRating.n * 100) %>%"></i></span><span><%= d.n %></span><% }) %>
+        </div>
+      </div>
+      <a class="btn" href="/reviews">ดูรีวิวทั้งหมด</a>
+    </div>
+    <% if (latestReviews.length) { %><div class="rv-grid"><% latestReviews.forEach(r => { %><%- include('partials/review-card', { r }) %><% }) %></div><% } %>
+  </section>
+  <% } %>
+
+  <section id="how" class="steps" aria-label="วิธีสั่งซื้อ">
+    <% [['1','เลือกสินค้า','เลือกเกม แพ็กเกจ ไอดี หรือโค้ดที่ต้องการ'],['2','กรอกข้อมูล','ใส่ UID หรือชื่อในเกมให้ถูกต้อง'],['3','ชำระเงิน','สแกน PromptPay แล้วแนบสลิป หรือจ่ายด้วยยอดเงินในเว็บ'],['4','รับของ','โค้ดและไอดีแสดงทันทีในหน้าคำสั่งซื้อ เติมเกมแอดมินส่งให้']].forEach(s => { %>
+    <div class="card pad stack" style="--gap:10px;background:var(--surface)"><span class="n"><%= s[0] %></span><h3><%= s[1] %></h3><span class="muted small"><%= s[2] %></span></div>
+    <% }) %>
+  </section>
+</main>
+<%- include('partials/footer') %>

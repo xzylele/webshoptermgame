@@ -1,0 +1,24 @@
+<%# Suggested products. locals: title, cards (from lib/recommend), hint (optional), id (optional) %>
+<% if (cards && cards.length) { %>
+<section class="stack suggest" style="--gap:12px" <%- locals.id ? `id="${id}"` : '' %> aria-label="<%= title %>">
+  <div class="row between" style="align-items:baseline"><h2 style="font-size:20px"><%= title %></h2><% if (locals.hint) { %><span class="muted xs"><%= hint %></span><% } %></div>
+  <div class="suggest-row">
+    <% cards.forEach(c => { %>
+    <article class="card suggest-card">
+      <div class="row" style="--gap:10px;flex-wrap:nowrap"><span class="tile sm"><%= c.short %></span>
+        <b class="small suggest-title"><%= c.title %></b></div>
+      <% if (c.why !== 'also' && c.n >= 5) { %><span class="muted xs">ขายไปแล้ว <%= Number(c.n).toLocaleString() %> ชิ้น</span><% } %>
+      <div class="row between" style="margin-top:auto;--gap:8px"><%- priceTag(c.refType, c.refId, c.price) %>
+        <% if (c.addable) { %>
+          <form method="post" action="/cart/add" style="margin:0"><input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input type="hidden" name="ref_type" value="<%= c.refType %>"><input type="hidden" name="ref_id" value="<%= c.refId %>">
+            <button class="btn sm primary" aria-label="ใส่ตะกร้า <%= c.title %>"><%- icon('cart', 16) %>ใส่ตะกร้า</button></form>
+        <% } else { %>
+          <a class="btn sm" href="<%= c.link %>" aria-label="เลือก <%= c.title %>">เลือก</a>
+        <% } %>
+      </div>
+    </article>
+    <% }) %>
+  </div>
+</section>
+<% } %>

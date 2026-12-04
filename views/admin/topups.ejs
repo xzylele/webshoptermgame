@@ -1,0 +1,26 @@
+<%- include('_top', { title: 'เติมเงินกระเป๋า' }) %>
+<div class="row between"><h1>เติมเงินกระเป๋า</h1>
+  <nav class="pills"><a class="pill <%= f === 'verify' ? 'on' : '' %>" href="/admin/topups">รอตรวจสลิป</a><a class="pill <%= f === 'all' ? 'on' : '' %>" href="/admin/topups?f=all">ทั้งหมด</a></nav></div>
+<% if (!rows.length) { %><div class="card empty">ไม่มีรายการ</div><% } %>
+<div class="stack" style="--gap:12px">
+<% rows.forEach(t => { %>
+  <article class="card pad-s row" style="--gap:16px;align-items:flex-start">
+    <% if (t.slip_path) { %><a href="/admin/slips/<%= t.slip_path %>" target="_blank"><img class="slip" style="max-width:160px" src="/admin/slips/<%= t.slip_path %>" alt="สลิปเติมเงิน #<%= t.id %>"></a><% } else { %><div class="ph" style="width:160px;height:120px">ยังไม่มีสลิป</div><% } %>
+    <div class="stack grow" style="--gap:6px">
+      <span class="price" style="font-size:24px"><%= baht(t.amount) %></span>
+      <span class="small"><b><%= t.customer %></b> · <%= t.email %></span>
+      <span class="muted xs">#<%= t.id %> · <%= new Date(t.created_at.replace(' ', 'T') + 'Z').toLocaleString('th-TH', { timeZone: 'Asia/Bangkok' }) %></span>
+      <% const S = { pending_payment: ['wait','รอชำระ'], verifying: ['run','รอตรวจสลิป'], approved: ['ok','อนุมัติแล้ว'], rejected: ['bad','ปฏิเสธ'], cancelled: ['muted','ยกเลิก'] }[t.status]; %>
+      <span class="st <%= S[0] %>" style="align-self:flex-start"><%= S[1] %></span>
+      <% if (t.admin_note) { %><span class="muted xs">หมายเหตุ: <%= t.admin_note %></span><% } %>
+    </div>
+    <% if (['pending_payment','verifying'].includes(t.status)) { %>
+    <div class="stack" style="--gap:8px;min-width:220px">
+      <form method="post" action="/admin/topups/<%= t.id %>/approve" data-confirm="ยืนยันว่าได้รับเงิน <%= baht(t.amount) %> แล้ว?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn primary block">อนุมัติ เติมเข้ากระเป๋า</button></form>
+      <form method="post" action="/admin/topups/<%= t.id %>/reject" class="stack" style="--gap:6px"><input type="hidden" name="_csrf" value="<%= csrf %>"><input name="note" type="text" placeholder="เหตุผลที่ปฏิเสธ"><button class="btn danger block">ปฏิเสธ</button></form>
+    </div>
+    <% } %>
+  </article>
+<% }) %>
+</div>
+<%- include('_bottom') %>

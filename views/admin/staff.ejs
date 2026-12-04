@@ -1,0 +1,60 @@
+<%- include('_top', { title: 'ทีมงาน' }) %>
+<% const when = (t) => thaiDate(t, { dateStyle: 'short', timeStyle: 'short' }); %>
+<h1>ทีมงาน</h1>
+<p class="muted small" style="margin-top:-8px">
+  <b>เจ้าของร้าน</b> ทำได้ทุกอย่าง ·
+  <b>พนักงาน</b> ทำงานประจำวันได้: ตรวจสลิป ส่งของ อนุมัติเติมเงิน เพิ่มโค้ด ลงขายไอดี ตอบรีวิวและปัญหาลูกค้า ดูข้อมูลลูกค้า
+  แต่<b>ทำไม่ได้</b>: คืนเงิน ปรับยอดเงิน/แต้ม แก้ราคาสินค้า โปรโมชัน รายงานยอดขาย ตั้งค่าร้าน และหน้านี้
+</p>
+
+<section class="card pad stack" style="--gap:10px">
+  <b>เพิ่มคนในทีม</b>
+  <p class="muted xs" style="margin:0">ให้คนนั้นสมัครสมาชิกที่หน้าร้านด้วยอีเมลของเขาเองก่อน (ตั้งรหัสผ่านเอง ไม่ต้องบอกใคร) แล้วกรอกอีเมลนั้นที่นี่</p>
+  <form method="post" action="/admin/staff" class="row" style="--gap:8px">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label class="sr" for="sm">อีเมล</label>
+    <input id="sm" name="email" type="email" required placeholder="อีเมลที่สมัครไว้" style="min-width:240px">
+    <label class="sr" for="sr">สิทธิ์</label>
+    <select id="sr" name="role" style="width:auto"><option value="staff">พนักงาน</option><option value="admin">เจ้าของร้าน (ทำได้ทุกอย่าง)</option></select>
+    <button class="btn primary">เพิ่ม</button>
+  </form>
+</section>
+
+<section class="card" style="padding:6px 8px">
+  <div class="tbl-wrap"><table class="tbl" style="min-width:640px">
+    <thead><tr><th>ชื่อ</th><th>สิทธิ์</th><th>ทำรายการล่าสุด</th><th>เปลี่ยนสิทธิ์</th></tr></thead>
+    <tbody><% team.forEach(m => { %>
+      <tr>
+        <td><b><%= m.name %></b><%= m.id === user.id ? ' (คุณ)' : '' %><div class="muted xs"><%= m.email %></div></td>
+        <td><span class="badge"><%= ROLES[m.role] %></span></td>
+        <td class="muted small"><%= m.last_action ? when(m.last_action) : '–' %></td>
+        <td><% if (m.id === user.id) { %><span class="muted xs">เปลี่ยนสิทธิ์ตัวเองไม่ได้</span><% } else { %>
+          <form method="post" action="/admin/staff/<%= m.id %>/role" class="row" style="--gap:6px;flex-wrap:nowrap" data-confirm="เปลี่ยนสิทธิ์ของ <%= m.name %>?">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <select name="role" style="width:auto;min-height:36px" aria-label="สิทธิ์ของ <%= m.name %>">
+              <option value="staff" <%= m.role === 'staff' ? 'selected' : '' %>>พนักงาน</option>
+              <option value="admin" <%= m.role === 'admin' ? 'selected' : '' %>>เจ้าของร้าน</option>
+              <option value="user">เอาออกจากทีม</option>
+            </select>
+            <button class="btn sm">บันทึก</button>
+          </form><% } %></td>
+      </tr>
+    <% }) %></tbody>
+  </table></div>
+</section>
+
+<section class="card" style="padding:6px 8px">
+  <b style="display:block;padding:8px 10px">ใครทำอะไร <span class="muted small" style="font-weight:400">100 รายการล่าสุด · ยืนยันสลิป คืนเงิน ส่งของ เติมเงิน ปรับยอด เปลี่ยนสิทธิ์</span></b>
+  <% if (!log.length) { %><p class="empty">ยังไม่มีรายการ</p><% } else { %>
+  <div class="tbl-wrap"><table class="tbl" style="min-width:640px">
+    <thead><tr><th>เวลา</th><th>ใคร</th><th>ทำอะไร</th><th>รายการ</th></tr></thead>
+    <tbody><% log.forEach(l => { const link = refLink(l.ref); %>
+      <tr><td class="muted small" style="white-space:nowrap"><%= when(l.created_at) %></td>
+        <td><b><%= l.admin_name %></b><div class="muted xs"><%= ROLES[l.admin_role] || 'อดีตทีมงาน' %></div></td>
+        <td><%= ACTIONS[l.action] || l.action %><% if (l.detail) { %><div class="muted xs"><%= l.detail %></div><% } %></td>
+        <td><% if (link) { %><a href="<%= link.href %>"><%= link.text %></a><% } %></td></tr>
+    <% }) %></tbody>
+  </table></div>
+  <% } %>
+</section>
+<%- include('_bottom') %>

@@ -1,0 +1,102 @@
+<%- include('_top', { title: 'รายงานยอดขาย' }) %>
+<%
+  const KIND = { topup: 'เติมเกม', listing: 'ไอดีเกม', item: 'ไอเทมเกม', stream: 'โค้ดสตรีมมิ่ง', card: 'บัตรเติมเงิน' };
+  const qs = range.id === 'custom' ? `from=${range.from}&to=${range.to}` : `range=${range.id}`;
+  const fmtDay = (d, o = { day: 'numeric', month: 'short' }) => thaiDate(d, o);
+  const maxDay = Math.max(1, ...daily.map(d => d.revenue));
+  const hasCost = s.costed_revenue > 0;
+%>
+<div class="row between" style="align-items:flex-end;--gap:16px">
+  <div class="stack" style="--gap:4px"><h1>รายงานยอดขาย</h1>
+    <span class="muted small"><%= range.from === range.to ? fmtDay(range.from, { dateStyle: 'full' }) : fmtDay(range.from, { dateStyle: 'medium' }) + ' – ' + fmtDay(range.to, { dateStyle: 'medium' }) %> · นับตามวันที่ชำระเงิน</span></div>
+  <a class="btn" href="/admin/reports.csv?<%= qs %>"><%- icon('download', 18) %>ดาวน์โหลด Excel (CSV)</a>
+</div>
+
+<div class="row between" style="--gap:12px">
+  <nav class="pills" aria-label="ช่วงเวลา">
+    <% presets.forEach(p => { %><a class="pill <%= range.id === p.id ? 'on' : '' %>" href="/admin/reports?range=<%= p.id %>" <%- range.id === p.id ? 'aria-current="true"' : '' %>><%= p.label %></a><% }) %>
+  </nav>
+  <form method="get" action="/admin/reports" class="row" style="--gap:8px">
+    <label class="sr" for="rf">ตั้งแต่</label><input id="rf" type="date" name="from" value="<%= range.from %>" required style="width:auto">
+    <span class="muted">ถึง</span>
+    <label class="sr" for="rt">ถึง</label><input id="rt" type="date" name="to" value="<%= range.to %>" required style="width:auto">
+    <button class="btn sm <%= range.id === 'custom' ? 'primary' : '' %>">ดู</button>
+  </form>
+</div>
+
+<div class="kpis">
+  <div class="card kpi"><span class="muted small">ยอดขาย</span><span class="v"><%= baht(s.revenue) %></span>
+    <span class="xs <%= s.change == null ? 'muted' : s.change >= 0 ? 'up' : 'down' %>"><%= s.change == null ? 'ช่วงก่อนหน้าไม่มียอดขาย' : (s.change >= 0 ? '▲ ' : '▼ ') + Math.abs(s.change) + '% จากช่วงก่อนหน้า (' + baht(s.prevRevenue) + ')' %></span></div>
+  <div class="card kpi"><span class="muted small">กำไร</span><span class="v"><%= hasCost ? baht(s.profit) : '–' %></span>
+    <span class="muted xs"><%= hasCost ? 'อัตรากำไร ' + s.margin + '%' + (s.uncosted_items ? ' · ไม่รวม ' + s.uncosted_items + ' รายการที่ไม่มีต้นทุน' : '') : 'ใส่ต้นทุนสินค้าเพื่อดูกำไร' %></span></div>
+  <div class="card kpi"><span class="muted small">คำสั่งซื้อ</span><span class="v"><%= s.orders.toLocaleString() %></span>
+    <span class="muted xs">เฉลี่ย <%= baht(s.avg) %> / ออเดอร์ · ลูกค้า <%= s.customers %> คน</span></div>
+  <div class="card kpi"><span class="muted small">คืนเงิน / ส่วนลด</span><span class="v"><%= baht(s.refunds) %></span>
+    <span class="muted xs">ส่วนลด (คูปอง สมาชิก แต้ม) <%= baht(s.discount) %></span></div>
+</div>
+
+<% if (s.uncosted_items && s.revenue) { %>
+<div class="flash info">ยอดขาย <%= baht(s.uncosted_revenue) %> (<%= s.uncosted_items %> รายการ) ยังไม่มีต้นทุน เลยยังไม่นับในกำไร · <a href="/admin/catalog">ใส่ต้นทุนที่หน้าเกมและสินค้า</a> (มีผลกับออเดอร์ใหม่)</div>
+<% } %>
+
+<section class="card pad stack" style="--gap:8px" aria-labelledby="ch-h">
+  <div class="row between"><h2 id="ch-h" style="font-size:18px">ยอดขายรายวัน</h2>
+    <span class="legend"><span><i style="background:var(--accent)"></i>ยอดขาย</span><% if (hasCost) { %><span><i style="background:var(--ok)"></i>กำไร</span><% } %></span></div>
+  <% if (!s.revenue) { %><p class="muted small">ยังไม่มียอดขายในช่วงนี้</p><% } else { %>
+  <div class="chart" role="img" aria-label="กราฟยอดขายรายวัน สูงสุด <%= baht(maxDay) %>">
+    <% daily.forEach(d => { const h = d.revenue / maxDay * 100; const p = Math.max(0, Math.min(d.profit, d.revenue)) / maxDay * 100; %>
+      <span class="c" title="<%= fmtDay(d.day, { dateStyle: 'medium' }) %> · ยอดขาย <%= baht(d.revenue) %><%= hasCost ? ' · กำไร ' + baht(d.profit) : '' %> · <%= d.orders %> ออเดอร์">
+        <i style="height:<%= (h - p).toFixed(2) %>%;<%= p ? 'border-radius:4px 4px 0 0' : '' %>"></i><% if (p) { %><i class="p" style="height:<%= p.toFixed(2) %>%"></i><% } %>
+      </span>
+    <% }) %>
+  </div>
+  <div class="chart-x"><span><%= fmtDay(range.from) %></span><% if (daily.length > 2) { %><span><%= fmtDay(daily[Math.floor(daily.length / 2)].day) %></span><% } %><span><%= fmtDay(range.to) %></span></div>
+  <% } %>
+</section>
+
+<div class="split">
+  <section class="card pad primary stack" style="--gap:12px" aria-labelledby="top-h">
+    <h2 id="top-h" style="font-size:18px">สินค้าขายดี</h2>
+    <% if (!top.length) { %><p class="muted small">ยังไม่มีข้อมูล</p><% } else { %>
+    <div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th>สินค้า</th><th style="text-align:right">ขายได้</th><th style="text-align:right">ยอดขาย</th><th style="text-align:right">กำไร</th></tr></thead>
+      <tbody>
+      <% top.forEach(t => { %>
+        <tr><td><div class="row" style="--gap:10px;flex-wrap:nowrap"><span class="tile sm"><%= t.short %></span><span class="stack" style="--gap:0;min-width:0"><b class="small"><%= t.title %></b><span class="muted xs"><%= KIND[t.kind] || t.kind %></span></span></div></td>
+          <td style="text-align:right"><%= t.units %></td><td style="text-align:right"><b><%= baht(t.revenue) %></b></td>
+          <td style="text-align:right"><%= t.uncosted ? (t.profit != null ? baht(t.profit) + '*' : '–') : baht(t.profit) %></td></tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+    <% if (top.some(t => t.uncosted)) { %><p class="muted xs">– ไม่มีต้นทุน · * คิดเฉพาะส่วนที่มีต้นทุน</p><% } %>
+    <% } %>
+  </section>
+  <aside class="side stack">
+    <section class="card pad stack" style="--gap:12px" aria-labelledby="kind-h">
+      <h2 id="kind-h" style="font-size:18px">แยกตามหมวด</h2>
+      <% if (!byKind.length) { %><p class="muted small">ยังไม่มีข้อมูล</p><% } %>
+      <% byKind.forEach(k => { %>
+        <div class="stack" style="--gap:6px">
+          <div class="row between small"><span><%= KIND[k.kind] || k.kind %> <span class="muted xs">· <%= k.units %> ชิ้น</span></span><b><%= baht(k.revenue) %></b></div>
+          <div class="meter"><i style="width:<%= Math.round(k.revenue / s.revenue * 100) %>%"></i></div>
+        </div>
+      <% }) %>
+    </section>
+    <section class="card pad stack" style="--gap:10px" aria-labelledby="pay-h">
+      <h2 id="pay-h" style="font-size:18px">ช่องทางชำระเงิน</h2>
+      <% if (!byMethod.length) { %><p class="muted small">ยังไม่มีข้อมูล</p><% } %>
+      <% byMethod.forEach(m => { %>
+        <div class="row between small"><span><%= m.method === 'wallet' ? 'ยอดเงินในเว็บ' : 'PromptPay QR' %> <span class="muted xs">· <%= m.orders %> ออเดอร์</span></span><b><%= baht(m.revenue) %></b></div>
+      <% }) %>
+      <p class="muted xs">เงินที่ลูกค้าเติมเข้ากระเป๋าในช่วงนี้ <b><%= baht(walletIn.s) %></b> (<%= walletIn.n %> รายการ) จะนับเป็นยอดขายตอนลูกค้าใช้ซื้อของ</p>
+    </section>
+    <section class="card pad stack" style="--gap:10px" aria-labelledby="cus-h">
+      <h2 id="cus-h" style="font-size:18px">ลูกค้าซื้อมากที่สุด</h2>
+      <% if (!customers.length) { %><p class="muted small">ยังไม่มีข้อมูล</p><% } %>
+      <% customers.forEach(c => { %>
+        <a class="row between small" href="/admin/users?q=<%= encodeURIComponent(c.email) %>" style="text-decoration:none;color:var(--text)"><span class="stack" style="--gap:0"><b><%= c.name %></b><span class="muted xs"><%= c.orders %> ออเดอร์</span></span><b><%= baht(c.revenue) %></b></a>
+      <% }) %>
+    </section>
+  </aside>
+</div>
+<%- include('_bottom') %>

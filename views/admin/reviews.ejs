@@ -1,0 +1,32 @@
+<%- include('_top', { title: 'รีวิว' }) %>
+<div class="row between" style="align-items:flex-end;--gap:16px">
+  <div class="stack" style="--gap:4px"><h1>รีวิวจากลูกค้า</h1>
+    <span class="muted small"><% if (stats.n) { %>คะแนนเฉลี่ย <b><%= stats.avg %></b> <%- stars(stats.avg, 14) %> จาก <%= stats.n %> รีวิวที่แสดงอยู่ · <% } %>ตอบกลับรีวิวได้ ลูกค้าทุกคนจะเห็นคำตอบ</span></div>
+  <a class="btn" href="/reviews">ดูหน้ารีวิวของร้าน</a>
+</div>
+<nav class="pills" aria-label="กรองรีวิว">
+  <% filters.forEach(x => { %><a class="pill <%= x.id === f ? 'on' : '' %>" href="/admin/reviews?f=<%= x.id %>"><%= x.label %><%= x.id === 'todo' && counts.reviews ? ' (' + counts.reviews + ')' : '' %></a><% }) %>
+</nav>
+<% if (!rows.length) { %><div class="card empty">ไม่มีรีวิวในหมวดนี้</div><% } %>
+<div class="stack" style="--gap:12px">
+<% rows.forEach(r => { %>
+  <article class="card pad-s stack" style="--gap:10px<%= r.status === 'hidden' ? ';opacity:.7' : '' %>" id="rv-<%= r.id %>">
+    <div class="row between" style="--gap:8px">
+      <span class="row" style="--gap:10px"><%- stars(r.rating, 18) %><b class="small"><%= r.name %></b><span class="muted xs"><%= r.email %></span></span>
+      <span class="row" style="--gap:8px"><% if (r.status === 'hidden') { %><span class="st muted">ซ่อนอยู่</span><% } %><span class="muted xs"><%= thaiDate(r.created_at, { dateStyle: 'medium', timeStyle: 'short' }) %></span></span>
+    </div>
+    <span class="muted xs"><%= r.kindLabel %> · <%= r.title %> · <a href="/admin/orders/<%= r.order_id %>">คำสั่งซื้อ #<%= r.order_id %></a></span>
+    <p class="small" style="white-space:pre-line"><%= r.comment || '(ให้คะแนนอย่างเดียว ไม่มีข้อความ)' %></p>
+    <form method="post" action="/admin/reviews/<%= r.id %>" class="row" style="--gap:8px;align-items:flex-end">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label class="fld grow" style="flex:1 1 260px"><span class="xs muted">ตอบกลับ (แสดงต่อสาธารณะ)</span><textarea name="reply" rows="1" maxlength="500" placeholder="เช่น ขอบคุณที่อุดหนุนครับ"><%= r.reply || '' %></textarea></label>
+      <button class="btn sm"><%= r.reply ? 'แก้คำตอบ' : 'ตอบกลับ' %></button>
+    </form>
+    <form method="post" action="/admin/reviews/<%= r.id %>" class="inline-form" <%- r.status === 'visible' ? 'data-confirm="ซ่อนรีวิวนี้จากหน้าร้าน?"' : '' %>>
+      <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="status" value="<%= r.status === 'visible' ? 'hidden' : 'visible' %>">
+      <button class="btn ghost sm"><%= r.status === 'visible' ? 'ซ่อนรีวิวนี้' : 'แสดงรีวิวนี้อีกครั้ง' %></button>
+    </form>
+  </article>
+<% }) %>
+</div>
+<%- include('_bottom') %>

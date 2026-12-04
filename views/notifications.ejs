@@ -1,0 +1,24 @@
+<%- include('partials/head', { title: 'การแจ้งเตือน' }) %>
+<%- include('partials/navbar') %>
+<main id="content" class="wrap page" style="max-width:760px">
+  <h1>การแจ้งเตือน</h1>
+  <section class="card" style="padding:6px 8px">
+    <% if (!rows.length) { %>
+      <p class="empty">ยังไม่มีการแจ้งเตือน เมื่อร้านส่งของ ยืนยันการชำระเงิน คืนเงิน หรือตอบเรื่องที่แจ้ง จะขึ้นที่นี่</p>
+    <% } else { %>
+    <ul class="notif-list">
+      <% rows.forEach(n => { %>
+        <li class="<%= n.read_at ? '' : 'new' %>">
+          <a href="<%= n.link || '#' %>" class="notif">
+            <span class="ic"><%- icon(KINDS[n.kind] || 'bell', 18) %></span>
+            <span class="grow stack" style="--gap:2px"><span><%= n.text %></span>
+              <span class="muted xs"><%= thaiDate(n.created_at, { dateStyle: 'medium', timeStyle: 'short' }) %><%= n.read_at ? '' : ' · ใหม่' %></span></span>
+          </a>
+        </li>
+      <% }) %>
+    </ul>
+    <% } %>
+  </section>
+  <p class="muted xs">เก็บการแจ้งเตือนไว้ 90 วัน</p>
+</main>
+<%- include('partials/footer') %>

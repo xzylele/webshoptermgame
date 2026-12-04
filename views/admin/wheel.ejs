@@ -1,0 +1,57 @@
+<%- include('_top', { title: 'กงล้อนำโชค' }) %>
+<div class="row between">
+  <h1>กงล้อนำโชค</h1>
+  <a class="btn" href="/wheel" target="_blank" rel="noopener">ดูหน้ากงล้อ</a>
+</div>
+<p class="muted small" style="margin-top:-8px">ลูกค้าใช้แต้มสะสมหมุนลุ้นรางวัล (ไม่มีการจ่ายเงินเพื่อหมุน) · โอกาสออกของแต่ละช่อง = น้ำหนักของช่องนั้น ÷ น้ำหนักรวม ลูกค้าเห็นเป็น % ในหน้ากงล้อ</p>
+<div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+  <div class="card kpi"><span class="muted small">หมุนวันนี้</span><span class="v"><%= stats.today %></span><span class="muted xs">ทั้งหมด <%= stats.spins %> ครั้ง · <%= stats.players %> คน</span></div>
+  <div class="card kpi"><span class="muted small">แต้มที่ลูกค้าใช้หมุน</span><span class="v"><%= Number(stats.points_in).toLocaleString() %></span><span class="muted xs">แจกกลับเป็นรางวัล <%= Number(stats.points_out).toLocaleString() %> แต้ม</span></div>
+  <div class="card kpi"><span class="muted small">เงินรางวัลเข้ากระเป๋า</span><span class="v"><%= baht(stats.wallet_out) %></span></div>
+  <div class="card kpi"><span class="muted small">คูปองที่แจก</span><span class="v"><%= stats.coupons %></span><span class="muted xs">ถูกใช้แล้ว <%= usedCoupons %></span></div>
+</div>
+<% const rows = list.slice(); while (rows.length < Math.min(MAX, list.length + 3)) rows.push(null);
+   const live = list.filter(p => p.active && (p.stock == null || p.won < p.stock));
+   const total = live.reduce((a, p) => a + p.weight, 0);
+   // average value of one spin, to compare with the spin cost (points are worth pc.value satang each)
+   const ev = total ? live.reduce((a, p) => a + p.weight * (p.kind === 'points' ? p.value * pc.value : p.kind === 'wallet' ? p.value : 0), 0) / total : 0; %>
+<form method="post" action="/admin/wheel" class="stack" style="--gap:18px">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <section class="card pad stack" style="--gap:14px">
+    <label class="check"><input type="checkbox" name="wheel_enabled" value="1" <%= cfg.enabled ? 'checked' : '' %>><b>เปิดกงล้อให้ลูกค้าหมุน</b> <span class="muted small">(ขึ้นเมนู "กงล้อนำโชค" บนเว็บ)</span></label>
+    <div class="grid-2" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+      <label class="fld">ใช้กี่แต้มต่อการหมุน 1 ครั้ง<input name="wheel_cost" type="number" min="1" value="<%= cfg.cost %>"></label>
+      <label class="fld">หมุนฟรีวันละกี่ครั้ง<input name="wheel_free_per_day" type="number" min="0" max="10" value="<%= cfg.freePerDay %>"></label>
+      <label class="fld">หมุนได้สูงสุดวันละกี่ครั้ง (รวมฟรี)<input name="wheel_max_per_day" type="number" min="1" max="1000" value="<%= cfg.maxPerDay %>"></label>
+    </div>
+    <label class="check"><input type="checkbox" name="wheel_free_needs_order" value="1" <%= cfg.freeNeedsOrder ? 'checked' : '' %>>ให้หมุนฟรีเฉพาะลูกค้าที่เคยซื้อของแล้ว <span class="muted small">(กันคนสมัครหลายบัญชีมาหมุนฟรี แนะนำให้เปิดไว้)</span></label>
+    <p class="muted xs">ตอนนี้: หมุน 1 ครั้งใช้ <%= cfg.cost %> แต้ม (มูลค่า <%= baht(cfg.cost * pc.value) %>) · รางวัลแต้มและเงินเฉลี่ยต่อการหมุนประมาณ <b><%= baht(Math.round(ev)) %></b> (ยังไม่รวมคูปอง) <% if (ev > cfg.cost * pc.value) { %><span style="color:var(--bad)">· แจกมากกว่าแต้มที่ใช้หมุน</span><% } %></p>
+  </section>
+
+  <section class="card" style="padding:6px 8px">
+    <b style="display:block;padding:8px 10px">รางวัลในกงล้อ <span class="muted small" style="font-weight:400">เรียงตามช่องบนกงล้อ · ลบช่องโดยลบชื่อให้ว่าง · มีได้ <%= MAX %> ช่อง</span></b>
+    <div class="tbl-wrap"><table class="tbl" style="min-width:900px">
+      <thead><tr><th>ชื่อบนกงล้อ</th><th>ชนิด</th><th>มูลค่า</th><th>คูปองลดสูงสุด (บาท)</th><th>น้ำหนัก</th><th class="r">โอกาส</th><th>จำนวนรางวัล</th><th>เปิด</th></tr></thead>
+      <tbody>
+      <% rows.forEach((p, i) => { const on = p ? p.active : 1; const soldOut = p && p.stock != null && p.won >= p.stock; %>
+        <tr>
+          <td><input type="hidden" name="id_<%= i %>" value="<%= p ? p.id : '' %>"><input name="label_<%= i %>" type="text" maxlength="16" value="<%= p ? p.label : '' %>" placeholder="<%= p ? '' : 'เพิ่มช่องใหม่' %>" aria-label="ชื่อช่องที่ <%= i + 1 %>" style="min-width:130px"></td>
+          <td><select name="kind_<%= i %>" aria-label="ชนิดรางวัลช่องที่ <%= i + 1 %>">
+            <% Object.entries(KINDS).forEach(([k, l]) => { %><option value="<%= k %>" <%= (p ? p.kind : 'points') === k ? 'selected' : '' %>><%= l %></option><% }) %>
+          </select></td>
+          <td><input name="value_<%= i %>" type="text" inputmode="decimal" value="<%= p ? (p.kind === 'wallet' ? p.value / 100 : p.kind === 'none' ? '' : p.value) : '' %>" aria-label="มูลค่ารางวัลช่องที่ <%= i + 1 %>" style="width:90px" placeholder="แต้ม/บาท/%"></td>
+          <td><input name="cap_<%= i %>" type="text" inputmode="decimal" value="<%= p && p.cap ? p.cap / 100 : '' %>" aria-label="ส่วนลดสูงสุดช่องที่ <%= i + 1 %>" style="width:90px" placeholder="ไม่จำกัด"></td>
+          <td><input name="weight_<%= i %>" type="number" min="0" value="<%= p ? p.weight : 10 %>" aria-label="น้ำหนักช่องที่ <%= i + 1 %>" style="width:80px"></td>
+          <td class="r muted small"><%= p && p.active && !soldOut && total ? (p.weight * 100 / total).toFixed(1) + '%' : '–' %></td>
+          <td><input name="stock_<%= i %>" type="number" min="0" value="<%= p && p.stock != null ? p.stock : '' %>" placeholder="ไม่จำกัด" aria-label="จำนวนรางวัลช่องที่ <%= i + 1 %>" style="width:90px">
+            <% if (p) { %><div class="muted xs">ออกแล้ว <%= p.won %><%= soldOut ? ' · หมด' : '' %></div><% } %></td>
+          <td><input type="checkbox" name="active_<%= i %>" value="1" <%= on ? 'checked' : '' %> aria-label="เปิดช่องที่ <%= i + 1 %>"></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+    <p class="muted xs" style="padding:4px 10px 10px">มูลค่า: แต้ม = จำนวนแต้ม · เงินเข้ากระเป๋า = บาท · คูปอง = % ส่วนลด (ใช้ได้ 7 วัน 1 ครั้ง เฉพาะคนที่ได้) · น้ำหนักยิ่งมากยิ่งออกบ่อย ใส่ 0 = ไม่ออกเลย · จำนวนรางวัลเว้นว่าง = ไม่จำกัด</p>
+  </section>
+  <div><button class="btn primary">บันทึก</button></div>
+</form>
+<%- include('_bottom') %>

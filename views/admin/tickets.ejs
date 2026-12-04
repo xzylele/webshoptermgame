@@ -1,0 +1,21 @@
+<%- include('_top', { title: 'ปัญหาจากลูกค้า' }) %>
+<div class="row between" style="align-items:flex-end;--gap:12px">
+  <h1>ปัญหาจากลูกค้า</h1>
+  <nav class="pills" aria-label="กรองสถานะ"><% filters.forEach(x => { %><a class="pill <%= x.id === f ? 'on' : '' %>" href="/admin/tickets?f=<%= x.id %>"><%= x.label %></a><% }) %></nav>
+</div>
+<section class="card" style="padding:6px 8px">
+  <% if (!rows.length) { %><p class="empty"><%= f === 'open' ? 'ไม่มีเรื่องที่รอร้านตอบ' : 'ไม่มีรายการ' %></p><% } else { %>
+  <div class="tbl-wrap"><table class="tbl" style="min-width:720px">
+    <thead><tr><th>เรื่อง</th><th>ลูกค้า</th><th>คำสั่งซื้อ</th><th>อัปเดต</th><th>สถานะ</th><th></th></tr></thead>
+    <tbody><% rows.forEach(t => { %>
+      <tr><td><b><%= TOPICS[t.topic] %></b><div class="muted xs">#<%= t.id %> · <%= t.n %> ข้อความ</div></td>
+        <td><%= t.name %><div class="muted xs"><%= t.email %></div></td>
+        <td><% if (t.order_id) { %><a href="/admin/orders/<%= t.order_id %>">#<%= t.order_id %></a><% } else { %><span class="muted">—</span><% } %></td>
+        <td class="small"><%= thaiDate(t.updated_at, { dateStyle: 'short', timeStyle: 'short' }) %></td>
+        <td><span class="st <%= TSTATUS[t.status].cls %>"><%= TSTATUS[t.status].label %></span></td>
+        <td class="r"><a class="btn sm <%= t.status === 'open' ? 'primary' : '' %>" href="/admin/tickets/<%= t.id %>"><%= t.status === 'open' ? 'ตอบ' : 'ดู' %></a></td></tr>
+    <% }) %></tbody>
+  </table></div>
+  <% } %>
+</section>
+<%- include('_bottom') %>

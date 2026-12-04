@@ -1,0 +1,92 @@
+<%- include('_top', { title: 'คำสั่งซื้อ #' + o.id }) %>
+<div class="row between">
+  <div class="stack" style="--gap:4px"><h1>คำสั่งซื้อ #<%= o.id %></h1>
+    <span class="muted small"><%= new Date(o.created_at.replace(' ', 'T') + 'Z').toLocaleString('th-TH', { timeZone: 'Asia/Bangkok' }) %> · <a href="/admin/users/<%= o.user_id %>"><%= o.customer %></a> (<%= o.email %><%= o.phone ? ', ' + o.phone : '' %>)</span></div>
+  <span class="st <%= ORDER_STATUS[o.status].cls %>" style="font-size:15px"><%= ORDER_STATUS[o.status].label %></span>
+</div>
+<% tks.forEach(t => { const open = t.status !== 'closed'; %>
+  <a class="flash <%= t.status === 'open' ? 'error' : 'info' %>" href="/admin/tickets/<%= t.id %>" style="display:flex;justify-content:space-between;gap:12px;text-decoration:none">
+    <span><b>ลูกค้าแจ้งปัญหา:</b> <%= TOPICS[t.topic] || t.topic %> · <%= TSTATUS[t.status].label %></span><span style="white-space:nowrap"><%= open ? 'ไปตอบลูกค้า →' : 'ดูเรื่องที่แจ้ง →' %></span></a>
+<% }) %>
+<div class="split">
+  <section class="primary stack" style="--gap:12px">
+    <% o.items.forEach(it => { %>
+    <article class="card pad-s stack" style="--gap:12px">
+      <div class="row between">
+        <div class="row" style="--gap:12px;flex-wrap:nowrap"><span class="tile sm"><%= it.short %></span>
+          <div class="stack" style="--gap:2px"><b><%= it.title %><%= it.qty > 1 ? ' × ' + it.qty : '' %></b>
+            <span class="muted xs"><%= { code: 'ส่งโค้ดอัตโนมัติ', listing: 'ส่งข้อมูลไอดีอัตโนมัติ', manual: 'แอดมินส่งเอง' }[it.delivery] %> · <%= baht(it.lineTotal) %></span></div></div>
+        <span class="st <%= ITEM_STATUS[it.status].cls %>"><%= ITEM_STATUS[it.status].label %></span>
+      </div>
+      <% if (it.target) { %>
+      <div class="row" style="--gap:10px"><span class="small muted">ส่งไปที่</span><span class="code" id="t-<%= it.id %>"><%= it.target %><%= it.server ? ' (' + it.server + ')' : '' %></span><button type="button" class="btn sm" data-copy="t-<%= it.id %>">คัดลอก</button></div>
+      <% } %>
+      <% if (it.delivered) { %><div class="small"><span class="muted">สิ่งที่ลูกค้าเห็น:</span><div class="code" style="margin-top:6px"><%= it.delivered %></div></div><% } %>
+      <% if (['paid','completed'].includes(o.status) && !['delivered','cancelled'].includes(it.status)) { %>
+        <% if (it.delivery === 'code' && it.status === 'pending') { %>
+          <p class="small" style="color:var(--accent-text)">โค้ดในคลังไม่พอ เพิ่มโค้ดที่ <a href="/admin/codes?p=<%= it.ref_id %>">คลังโค้ด</a> แล้วระบบจะส่งให้อัตโนมัติ</p>
+        <% } %>
+        <form method="post" action="/admin/items/<%= it.id %>/status" class="stack" style="--gap:8px">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <label class="fld">ข้อความถึงลูกค้า <span class="hint">(ไม่บังคับ เช่น เติมเรียบร้อย หรือโค้ดที่ส่งเอง)</span><textarea name="note" rows="2" style="min-height:64px"></textarea></label>
+          <div class="row" style="--gap:8px">
+            <button class="btn primary sm" name="status" value="delivered">ส่งแล้ว</button>
+            <% if (it.status !== 'processing') { %><button class="btn sm" name="status" value="processing">กำลังส่ง</button><% } %>
+            <button class="btn sm danger" name="status" value="failed">มีปัญหา</button>
+          </div>
+        </form>
+        <% if (isOwner) { %>
+        <form method="post" action="/admin/items/<%= it.id %>/refund" class="inline-form" data-confirm="คืนเงินรายการนี้เข้ากระเป๋าลูกค้า?">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input name="note" type="text" placeholder="เหตุผลการคืนเงิน" style="max-width:260px;min-height:36px">
+          <button class="btn sm danger">คืนเงินเข้ากระเป๋า</button>
+        </form>
+        <% } else { %><p class="muted xs">ต้องคืนเงิน? แจ้งเจ้าของร้าน (พนักงานคืนเงินไม่ได้)</p><% } %>
+      <% } %>
+      <% if (isOwner && ['paid','completed'].includes(o.status) && it.status === 'delivered') { %>
+        <details class="box"><summary class="muted small" style="text-decoration:underline">ลูกค้าแจ้งว่าใช้ไม่ได้? คืนเงินรายการนี้</summary>
+          <form method="post" action="/admin/items/<%= it.id %>/refund" class="inline-form" style="margin-top:8px" data-confirm="คืนเงินรายการที่ส่งไปแล้วเข้ากระเป๋าลูกค้า?<%= it.delivery === 'listing' ? ' ไอดีนี้จะถูกซ่อน ต้องเปลี่ยนรหัสก่อนลงขายใหม่' : it.delivery === 'code' ? ' โค้ดเดิมจะไม่ถูกนำกลับมาขาย' : '' %>">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input name="note" type="text" placeholder="เหตุผล เช่น โค้ดใช้ไม่ได้" style="max-width:260px;min-height:36px">
+            <button class="btn sm danger">คืนเงินเข้ากระเป๋า</button>
+          </form>
+        </details>
+      <% } %>
+    </article>
+    <% }) %>
+  </section>
+  <aside class="side stack">
+    <section class="card pad stack" style="--gap:12px">
+      <b>การชำระเงิน</b>
+      <div class="stack small" style="--gap:8px">
+        <div class="row between"><span class="muted">ช่องทาง</span><span><%= o.method === 'wallet' ? 'ยอดเงินในเว็บ' : 'PromptPay QR' %></span></div>
+        <div class="row between"><span class="muted">ราคาสินค้า</span><span><%= baht(o.subtotal) %></span></div>
+        <%- include('../partials/discounts', { o }) %>
+        <div class="row between"><b>ยอดที่ต้องได้รับ</b><span class="price"><%= baht(o.total) %></span></div>
+      </div>
+      <% if (o.slip_path) { %><a href="/admin/slips/<%= o.slip_path %>" target="_blank"><img class="slip" src="/admin/slips/<%= o.slip_path %>" alt="สลิปการโอนของคำสั่งซื้อ #<%= o.id %>"></a><% } %>
+      <% if (['pending_payment','verifying'].includes(o.status)) { %>
+        <form method="post" action="/admin/orders/<%= o.id %>/approve" data-confirm="ยืนยันว่าได้รับเงิน <%= baht(o.total) %> เข้าบัญชีแล้ว?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn primary block">ยืนยันได้รับเงินแล้ว</button></form>
+        <form method="post" action="/admin/orders/<%= o.id %>/reject" class="stack" style="--gap:8px" data-confirm="ยกเลิกคำสั่งซื้อนี้?">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><input name="note" type="text" placeholder="เหตุผล เช่น ยอดไม่ตรง">
+          <button class="btn danger block">ปฏิเสธสลิป / ยกเลิก</button>
+        </form>
+      <% } %>
+      <% if (o.status === 'paid') { %>
+        <form method="post" action="/admin/orders/<%= o.id %>/fulfill"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn block">ลองส่งโค้ดจากคลังอีกครั้ง</button></form>
+      <% } %>
+      <% if (o.admin_note) { %><p class="small muted">หมายเหตุ: <%= o.admin_note %></p><% } %>
+    </section>
+    <% if (log.length) { %>
+    <section class="card pad stack" style="--gap:8px">
+      <b>ทีมงานที่จัดการ</b>
+      <ul class="stack small" style="--gap:6px;margin:0;padding:0;list-style:none">
+        <% log.forEach(l => { %><li><b><%= l.admin_name %></b> <%= ACTIONS[l.action] || l.action %><%= l.detail ? ' · ' + l.detail : '' %>
+          <div class="muted xs"><%= thaiDate(l.created_at, { dateStyle: 'short', timeStyle: 'short' }) %></div></li><% }) %>
+      </ul>
+    </section>
+    <% } %>
+    <a class="btn" href="/admin/orders">กลับไปรายการ</a>
+  </aside>
+</div>
+<%- include('_bottom') %>

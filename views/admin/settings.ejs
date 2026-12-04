@@ -1,0 +1,18 @@
+<%- include('_top', { title: 'ตั้งค่าร้าน' }) %>
+<h1>ตั้งค่าร้าน</h1>
+<form method="post" action="/admin/settings" class="card pad stack" style="--gap:16px;max-width:720px">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label class="fld">ชื่อร้าน<input name="shop_name" type="text" required maxlength="60" value="<%= s.shop_name %>"></label>
+  <div class="grid-2">
+    <label class="fld">PromptPay ID <span class="hint">เบอร์มือถือ 10 หลัก หรือเลขบัตร/เลขผู้เสียภาษี 13 หลัก</span><input name="promptpay_id" type="text" inputmode="numeric" value="<%= s.promptpay_id %>" placeholder="08xxxxxxxx"></label>
+    <label class="fld">ชื่อบัญชีที่ลูกค้าจะเห็นตอนโอน <span class="hint">ให้ลูกค้าตรวจว่าโอนถูกคน</span><input name="promptpay_name" type="text" value="<%= s.promptpay_name %>"></label>
+    <label class="fld">LINE ติดต่อแอดมิน<input name="contact_line" type="text" value="<%= s.contact_line %>" placeholder="@yourshop"></label>
+    <label class="fld">เวลาทำการ<input name="contact_hours" type="text" value="<%= s.contact_hours %>"></label>
+  </div>
+  <div><button class="btn primary">บันทึก</button></div>
+</form>
+<section class="card pad stack" style="--gap:8px;max-width:720px">
+  <b>การรับเงิน</b>
+  <p class="small muted">ตอนนี้ร้านรับเงินผ่าน QR PromptPay ที่สร้างพร้อมยอดเงินอัตโนมัติ แล้วแอดมินตรวจสลิปเอง ถ้าต้องการให้ระบบยืนยันการโอนเองและรับบัตรเครดิต ต้องสมัครผู้ให้บริการรับชำระเงิน (เช่น Omise, GB Prime Pay, 2C2P) แล้วเชื่อมระบบเพิ่ม</p>
+</section>
+<%- include('_bottom') %>

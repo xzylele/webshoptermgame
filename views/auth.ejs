@@ -1,0 +1,51 @@
+<% const signup = mode === 'register'; %>
+<%- include('partials/head', { title: signup ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ' }) %>
+<div class="auth">
+  <section class="art">
+    <a class="brand" href="/" style="color:#FFFFFF">
+      <span class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#141417" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg></span>
+      <span class="name"><%= shopName %></span>
+    </a>
+    <div class="stack" style="--gap:20px;max-width:460px">
+      <h2>สมัครครั้งเดียว<br><span style="color:#FF7A1A">เติมได้ทุกเกม</span></h2>
+      <div class="stack perks" style="--gap:14px;color:#C9C9CF">
+        <% ['ดูโค้ดและข้อมูลไอดีที่ซื้อได้ตลอดในหน้าคำสั่งซื้อ', 'เติมเงินเข้ากระเป๋าไว้ จ่ายได้ทันทีไม่ต้องสแกนทุกครั้ง', 'ติดตามสถานะการเติมเกมได้ตลอด'].forEach(t => { %>
+        <div class="row" style="--gap:12px;flex-wrap:nowrap;align-items:flex-start"><span style="width:28px;height:28px;border-radius:8px;background:rgba(255,122,26,.18);color:#FF9447;display:flex;align-items:center;justify-content:center;flex:none"><%- icon('check', 16) %></span><span><%= t %></span></div>
+        <% }) %>
+      </div>
+    </div>
+    <span style="font-size:13px;color:#9A9AA3">© <%= new Date().getFullYear() %> <%= shopName %></span>
+  </section>
+  <section class="form">
+    <button type="button" class="btn icon" data-theme-toggle aria-label="สลับธีมสว่าง/มืด" style="position:absolute;top:20px;right:20px"><%- icon('moon') %></button>
+    <div class="stack" style="--gap:20px;width:100%;max-width:420px">
+      <nav class="seg" aria-label="เลือกเข้าสู่ระบบหรือสมัคร">
+        <a href="/login" class="<%= signup ? '' : 'on' %>" <%- signup ? '' : 'aria-current="page"' %>>เข้าสู่ระบบ</a>
+        <a href="/register" class="<%= signup ? 'on' : '' %>" <%- signup ? 'aria-current="page"' : '' %>>สมัครสมาชิก</a>
+      </nav>
+      <div class="stack" style="--gap:6px">
+        <h1><%= signup ? 'สร้างบัญชีใหม่' : 'ยินดีต้อนรับกลับมา' %></h1>
+        <p class="muted"><%= signup ? 'ใช้เวลาไม่ถึง 1 นาที' : 'เข้าสู่ระบบเพื่อเติมเกมและดูคำสั่งซื้อ' %></p>
+      </div>
+      <% if (locals.error) { %><div class="flash error" role="alert"><%= error %></div><% } else if (flash) { %><div class="flash <%= flash.type %>" role="status"><%= flash.text %></div><% } %>
+      <form method="post" action="<%= signup ? '/register' : '/login' %>" class="stack" style="--gap:16px">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <% if (signup) { %><label class="fld">ชื่อที่แสดง<input name="name" type="text" required maxlength="60" value="<%= values.name || '' %>" autocomplete="nickname" placeholder="ชื่อเล่นหรือชื่อในเกม"></label><% } %>
+        <label class="fld">อีเมล<input name="email" type="email" required value="<%= values.email || '' %>" autocomplete="email" placeholder="you@example.com"></label>
+        <% if (signup) { %><label class="fld">เบอร์โทร <span class="hint">(ไม่บังคับ)</span><input name="phone" type="tel" value="<%= values.phone || '' %>" autocomplete="tel" placeholder="08x-xxx-xxxx"></label><% } %>
+        <label class="fld">รหัสผ่าน<input name="password" type="password" required minlength="<%= signup ? 8 : 1 %>" autocomplete="<%= signup ? 'new-password' : 'current-password' %>" placeholder="<%= signup ? 'อย่างน้อย 8 ตัวอักษร' : '' %>"></label>
+        <% if (signup) { %>
+          <label class="check"><input type="checkbox" name="accept" required><span>ยอมรับ <a href="/how-to-buy#terms" target="_blank">เงื่อนไขการใช้งานและนโยบายคืนเงิน</a></span></label>
+        <% } else { %>
+          <label class="check"><input type="checkbox" name="remember" checked><span>จดจำฉันไว้ในเครื่องนี้</span></label>
+        <% } %>
+        <button class="btn primary lg"><%= signup ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ' %></button>
+      </form>
+      <p class="muted small" style="text-align:center"><%= signup ? 'มีบัญชีแล้ว?' : 'ยังไม่มีบัญชี?' %> <a href="<%= signup ? '/login' : '/register' %>"><%= signup ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก' %></a>
+      <% if (!signup) { %><br>ลืมรหัสผ่าน? ติดต่อแอดมิน<%= contactLine ? ' LINE ' + contactLine : '' %><% } %></p>
+    </div>
+  </section>
+</div>
+<script src="<%= asset('js/app.js') %>"></script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+<footer class="site">
+  <div class="wrap row between" style="padding-top:32px;padding-bottom:32px;--gap:24px;align-items:flex-start">
+    <div class="stack" style="--gap:6px;max-width:440px">
+      <span class="disp" style="font-size:18px;font-weight:700"><%= shopName %></span>
+      <span class="muted small">ร้านเติมเกมและขายสินค้าดิจิทัล<% if (contactLine) { %> · ติดต่อแอดมิน LINE <%= contactLine %><% } %><% if (contactHours) { %> · <%= contactHours %><% } %></span>
+    </div>
+    <nav aria-label="ลิงก์ท้ายเว็บ" class="row small" style="--gap:8px 24px">
+      <a href="/how-to-buy">วิธีสั่งซื้อ</a>
+      <a href="/reviews">รีวิวจากลูกค้า</a>
+      <a href="/how-to-buy#terms">เงื่อนไขและการรับประกัน</a>
+      <a href="/how-to-buy#refund">นโยบายคืนเงิน</a>
+    </nav>
+  </div>
+</footer>
+<nav class="bnav" aria-label="เมนูล่าง">
+  <a href="/" class="<%= nav === 'home' ? 'on' : '' %>"><%- icon('home', 22) %>หน้าแรก</a>
+  <a href="/?cat=id#shop" class="<%= ['id','item','stream','card'].includes(nav) ? 'on' : '' %>"><%- icon('grid', 22) %>สินค้า</a>
+  <a href="/cart" class="<%= nav === 'cart' ? 'on' : '' %>"><%- icon('cart', 22) %><% if (cartCount) { %><span class="n"><%= cartCount %></span><% } %>ตะกร้า</a>
+  <a href="/orders" class="<%= nav === 'orders' ? 'on' : '' %>"><%- icon('list', 22) %>คำสั่งซื้อ</a>
+  <a href="<%= user ? '/account' : '/login' %>" class="<%= ['account','wallet'].includes(nav) ? 'on' : '' %>"><%- icon('user', 22) %>บัญชี</a>
+</nav>
+<script src="<%= asset('js/app.js') %>"></script>
+</body>
+</html>

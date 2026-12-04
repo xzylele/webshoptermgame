@@ -1,0 +1,35 @@
+<%- include('_top', { title: 'โค้ดส่วนลด' }) %>
+<h1>โค้ดส่วนลด</h1>
+<form method="post" action="/admin/coupons" class="card pad row" style="--gap:10px;align-items:flex-end">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label class="fld" style="flex:1 1 140px">โค้ด<input name="code" type="text" required pattern="[A-Za-z0-9_-]{3,30}" placeholder="เช่น NEWYEAR10"></label>
+  <label class="fld" style="flex:0 1 110px">ลด (%)<input name="percent" type="number" min="1" max="90" step="1" required></label>
+  <label class="fld" style="flex:1 1 120px">ลดสูงสุด (บาท)<input name="max_discount" type="text" inputmode="decimal" placeholder="ไม่จำกัด"></label>
+  <label class="fld" style="flex:1 1 120px">ยอดขั้นต่ำ (บาท)<input name="min_total" type="text" inputmode="decimal" placeholder="0"></label>
+  <label class="fld" style="flex:1 1 110px">ใช้ได้กี่ครั้ง<input name="max_uses" type="number" min="1" placeholder="ไม่จำกัด"></label>
+  <label class="fld" style="flex:1 1 150px">ใช้ได้ถึง<input name="expires_at" type="date"></label>
+  <button class="btn primary">บันทึกโค้ด</button>
+  <p class="muted xs" style="flex-basis:100%">ใส่โค้ดเดิมซ้ำเพื่อแก้เงื่อนไข · ส่วนลดสูงสุด 90% (ถ้าจะแจกเงินฟรี ใช้เมนู "โค้ดเงินสด")</p>
+</form>
+<section class="card" style="padding:6px 8px">
+  <% if (!rows.length) { %><p class="empty">ยังไม่มีโค้ดส่วนลด</p><% } else { %>
+  <div class="tbl-wrap"><table class="tbl" style="min-width:640px">
+    <thead><tr><th>โค้ด</th><th>ส่วนลด</th><th>เงื่อนไข</th><th>ใช้ไปแล้ว</th><th>สถานะ</th><th></th></tr></thead>
+    <tbody>
+    <% const todayTh = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
+       rows.forEach(c => { const expired = c.expires_at && c.expires_at < todayTh; const full = c.max_uses != null && c.uses >= c.max_uses;
+         const st = !c.active ? ['muted', 'ปิด'] : expired ? ['bad', 'หมดอายุ'] : full ? ['muted', 'ใช้ครบแล้ว'] : ['ok', 'ใช้ได้']; %>
+      <tr><td><b><%= c.code %></b></td><td><%= c.percent %>%<%= c.max_discount != null ? ' (สูงสุด ' + baht(c.max_discount) + ')' : '' %></td>
+        <td class="muted small"><%= c.min_total ? 'ขั้นต่ำ ' + baht(c.min_total) : 'ไม่มีขั้นต่ำ' %><%= c.expires_at ? ' · ถึง ' + c.expires_at : '' %></td>
+        <td><%= c.uses %><%= c.max_uses != null ? ' / ' + c.max_uses : '' %></td>
+        <td><span class="st <%= st[0] %>"><%= st[1] %></span></td>
+        <td class="r"><span class="row" style="--gap:6px;justify-content:flex-end;flex-wrap:nowrap">
+          <form class="inline-form" method="post" action="/admin/coupons/<%= encodeURIComponent(c.code) %>/toggle"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn sm"><%= c.active ? 'ปิดโค้ด' : 'เปิดโค้ด' %></button></form>
+          <% if (!c.uses) { %><form class="inline-form" method="post" action="/admin/coupons/<%= encodeURIComponent(c.code) %>/delete" data-confirm="ลบโค้ด <%= c.code %>?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn sm ghost danger">ลบ</button></form><% } %>
+        </span></td></tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</section>
+<%- include('_bottom') %>

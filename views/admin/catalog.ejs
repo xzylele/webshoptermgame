@@ -1,0 +1,93 @@
+<%- include('_top', { title: 'เกมและสินค้า' }) %>
+<div class="stack" style="--gap:4px"><h1>เกมและสินค้า</h1><span class="muted small">แก้ราคา เปิด/ปิดขาย และเพิ่มเกม แพ็กเกจ หรือสินค้าใหม่ · ใส่ต้นทุนไว้ รายงานจะคิดกำไรให้ (มีผลกับออเดอร์ใหม่)</span></div>
+
+<section class="stack" style="--gap:12px">
+  <h2 style="font-size:20px">เกม (เติมเกม)</h2>
+  <% games.forEach(g => { %>
+  <details class="card box" id="game-<%= g.id %>" <%= open === g.id ? 'open' : '' %>>
+    <summary class="row pad-s" style="--gap:12px"><span class="tile sm"><%= g.short %></span><b class="grow"><%= g.name %></b>
+      <span class="muted small"><%= g.packages.length %> แพ็กเกจ</span><span class="st <%= g.active ? 'ok' : 'muted' %>"><%= g.active ? 'เปิดขาย' : 'ปิดขาย' %></span></summary>
+    <div class="stack" style="--gap:14px;padding:0 16px 16px">
+      <form method="post" action="/admin/games/<%= g.id %>" class="row" style="--gap:10px;align-items:flex-end">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label class="fld" style="flex:2 1 160px">ชื่อเกม<input name="name" type="text" required value="<%= g.name %>"></label>
+        <label class="fld" style="flex:0 1 80px">ตัวย่อ<input name="short" type="text" maxlength="3" required value="<%= g.short %>"></label>
+        <label class="fld" style="flex:1 1 120px">หน่วย<input name="unit" type="text" required value="<%= g.unit %>"></label>
+        <label class="fld" style="flex:1 1 120px">ช่องที่ลูกค้ากรอก<input name="uid_label" type="text" required value="<%= g.uid_label %>"></label>
+        <label class="check"><input type="checkbox" name="needs_server" <%= g.needs_server ? 'checked' : '' %>>ต้องกรอกเซิร์ฟเวอร์</label>
+        <label class="check"><input type="checkbox" name="active" <%= g.active ? 'checked' : '' %>>เปิดขาย</label>
+        <button class="btn sm">บันทึกเกม</button>
+      </form>
+      <div class="tbl-wrap"><table class="tbl" style="min-width:520px">
+        <thead><tr><th>จำนวน / ชื่อแพ็กเกจ</th><th>ราคาขาย / ต้นทุน (บาท)</th><th>เปิดขาย</th><th></th></tr></thead>
+        <tbody>
+        <% g.packages.forEach(p => { %>
+          <tr><td colspan="4" style="padding:6px 0">
+            <form method="post" action="/admin/packages/<%= p.id %>" class="row" style="--gap:10px;flex-wrap:nowrap">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <label class="sr" for="pl<%= p.id %>">จำนวน</label><input id="pl<%= p.id %>" name="label" type="text" required value="<%= p.label %>" style="flex:2 1 160px">
+              <label class="sr" for="pp<%= p.id %>">ราคา</label><input id="pp<%= p.id %>" name="price" type="text" inputmode="decimal" required value="<%= p.price / 100 %>" style="flex:1 1 90px">
+              <label class="sr" for="pc<%= p.id %>">ต้นทุน</label><input id="pc<%= p.id %>" name="cost" type="text" inputmode="decimal" value="<%= p.cost != null ? p.cost / 100 : '' %>" placeholder="ต้นทุน" title="ต้นทุน (ไม่บังคับ)" style="flex:1 1 90px">
+              <label class="check" style="flex:none"><input type="checkbox" name="active" <%= p.active ? 'checked' : '' %>><span class="sr">เปิดขาย</span></label>
+              <button class="btn sm" style="flex:none">บันทึก</button>
+            </form></td></tr>
+        <% }) %>
+        <tr><td colspan="4" style="padding:10px 0 0">
+          <form method="post" action="/admin/packages" class="row" style="--gap:10px;flex-wrap:nowrap">
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="game_id" value="<%= g.id %>">
+            <input name="label" type="text" required placeholder="จำนวนใหม่ เช่น 1,000" style="flex:2 1 160px" aria-label="จำนวนแพ็กเกจใหม่">
+            <input name="price" type="text" inputmode="decimal" required placeholder="ราคา" style="flex:1 1 90px" aria-label="ราคาแพ็กเกจใหม่">
+            <input name="cost" type="text" inputmode="decimal" placeholder="ต้นทุน" style="flex:1 1 90px" aria-label="ต้นทุนแพ็กเกจใหม่ (ไม่บังคับ)">
+            <button class="btn primary sm" style="flex:none">เพิ่มแพ็กเกจ</button>
+          </form></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </details>
+  <% }) %>
+  <details class="card box">
+    <summary class="row pad-s"><%- icon('plus', 18) %><b>เพิ่มเกมใหม่</b></summary>
+    <form method="post" action="/admin/games" class="row" style="--gap:10px;align-items:flex-end;padding:0 16px 16px">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label class="fld" style="flex:2 1 160px">ชื่อเกม<input name="name" type="text" required></label>
+      <label class="fld" style="flex:1 1 140px">ชื่อใน URL (อังกฤษ)<input name="slug" type="text" required pattern="[A-Za-z0-9 -]+" placeholder="เช่น call-of-duty"></label>
+      <label class="fld" style="flex:0 1 80px">ตัวย่อ<input name="short" type="text" maxlength="3"></label>
+      <label class="fld" style="flex:1 1 120px">หน่วย<input name="unit" type="text" required placeholder="เช่น CP"></label>
+      <label class="fld" style="flex:1 1 120px">ช่องที่ลูกค้ากรอก<input name="uid_label" type="text" value="UID"></label>
+      <label class="check"><input type="checkbox" name="needs_server">ต้องกรอกเซิร์ฟเวอร์</label>
+      <button class="btn primary">เพิ่มเกม</button>
+    </form>
+  </details>
+</section>
+
+<section class="stack" style="--gap:12px" id="products">
+  <h2 style="font-size:20px">ไอเทม โค้ดสตรีมมิ่ง และบัตรเติมเงิน</h2>
+  <% const KIND = { item: 'ไอเทมเกม', stream: 'สตรีมมิ่ง', card: 'บัตรเติมเงิน' }; %>
+  <% products.concat([null]).forEach(p => { const v = p || { kind: 'stream', delivery: 'code', active: 1 }; %>
+  <details class="card box" id="<%= p ? 'product-' + p.id : 'product-new' %>">
+    <summary class="row pad-s" style="--gap:12px">
+      <% if (p) { %><span class="tile sm"><%= p.short %></span><span class="stack grow" style="--gap:2px"><b><%= p.title %></b><span class="muted xs"><%= KIND[p.kind] %> · <%= p.subtitle %> · <%= p.delivery === 'code' ? 'ส่งโค้ดอัตโนมัติ' : 'แอดมินส่งเอง' %></span></span>
+        <span class="price" style="font-size:16px"><%= baht(p.price) %></span><span class="st <%= p.active ? 'ok' : 'muted' %>"><%= p.active ? 'เปิดขาย' : 'ปิดขาย' %></span>
+      <% } else { %><%- icon('plus', 18) %><b>เพิ่มสินค้าใหม่</b><% } %>
+    </summary>
+    <form method="post" action="/admin/products<%= p ? '/' + p.id : '' %>" class="stack" style="--gap:12px;padding:0 16px 16px">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="grid-2">
+        <label class="fld">หมวด<select name="kind"><% Object.entries(KIND).forEach(([k, t]) => { %><option value="<%= k %>" <%= v.kind === k ? 'selected' : '' %>><%= t %></option><% }) %></select></label>
+        <label class="fld">วิธีส่งของ<select name="delivery"><option value="code" <%= v.delivery === 'code' ? 'selected' : '' %>>ส่งโค้ดจากคลังอัตโนมัติ</option><option value="manual" <%= v.delivery === 'manual' ? 'selected' : '' %>>แอดมินส่งเอง</option></select></label>
+        <label class="fld">ชื่อสินค้า<input name="title" type="text" required value="<%= v.title || '' %>"></label>
+        <label class="fld">รายละเอียดสั้น<input name="subtitle" type="text" value="<%= v.subtitle || '' %>" placeholder="เช่น 4K · 1 จอ · 30 วัน"></label>
+        <label class="fld">ตัวย่อ (บนไอคอน)<input name="short" type="text" maxlength="3" value="<%= v.short || '' %>"></label>
+        <label class="fld">ป้าย<input name="tag" type="text" value="<%= v.tag || '' %>" placeholder="เช่น ได้รหัสทันที"></label>
+        <label class="fld">ราคาขาย (บาท)<input name="price" type="text" inputmode="decimal" required value="<%= v.price ? v.price / 100 : '' %>"></label>
+        <label class="fld">ต้นทุน (บาท) <span class="hint">ไม่บังคับ ใช้คิดกำไรในรายงาน</span><input name="cost" type="text" inputmode="decimal" value="<%= v.cost != null ? v.cost / 100 : '' %>"></label>
+        <label class="fld">ช่องที่ลูกค้าต้องกรอก <span class="hint">(เฉพาะแอดมินส่งเอง)</span><input name="target_label" type="text" value="<%= v.target_label || '' %>" placeholder="เช่น Roblox username"></label>
+      </div>
+      <div class="row"><label class="check"><input type="checkbox" name="active" <%= v.active ? 'checked' : '' %>>เปิดขาย</label>
+        <button class="btn <%= p ? '' : 'primary' %>"><%= p ? 'บันทึกสินค้า' : 'เพิ่มสินค้า' %></button>
+        <% if (p && p.delivery === 'code') { %><a class="btn ghost" href="/admin/codes?p=<%= p.id %>">จัดการโค้ด</a><% } %></div>
+    </form>
+  </details>
+  <% }) %>
+</section>
+<%- include('_bottom') %>

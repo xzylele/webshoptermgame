@@ -1,0 +1,29 @@
+<%- include('partials/head', { title: 'แจ้งปัญหา' }) %>
+<%- include('partials/navbar') %>
+<main id="content" class="wrap narrow page">
+  <div class="row" style="--gap:12px"><a class="btn sm ghost" href="/support">← กลับ</a><h1>แจ้งปัญหา</h1></div>
+  <form method="post" action="/support/new" enctype="multipart/form-data" class="card pad stack" style="--gap:18px">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label class="fld">คำสั่งซื้อที่มีปัญหา
+      <select name="order_id">
+        <option value="">ไม่เกี่ยวกับคำสั่งซื้อ (สอบถามทั่วไป)</option>
+        <% orders.forEach(o => { %><option value="<%= o.id %>" <%= o.id === orderId ? 'selected' : '' %>>#<%= o.id %> · <%= o.items.map(i => i.title).join(', ').slice(0, 70) %> · <%= baht(o.total) %></option><% }) %>
+      </select></label>
+    <% const ord = orders.find(o => o.id === orderId); if (ord && ord.items.length > 1) { %>
+    <label class="fld">รายการที่มีปัญหา <span class="hint">ไม่บังคับ</span>
+      <select name="item_id"><option value="">ทั้งคำสั่งซื้อ</option>
+        <% ord.items.forEach(i => { %><option value="<%= i.id %>" <%= i.id === itemId ? 'selected' : '' %>><%= i.title %><%= i.target ? ' → ' + i.target : '' %></option><% }) %></select></label>
+    <% } %>
+    <fieldset class="stack" style="--gap:10px;border:0;padding:0;margin:0">
+      <legend class="disp" style="font-size:17px;font-weight:600;margin-bottom:10px">หัวข้อ</legend>
+      <div class="opts" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr))">
+        <% Object.entries(TOPICS).forEach(([k, label], i) => { %><label class="opt"><input type="radio" name="topic" value="<%= k %>" required <%= (topic ? topic === k : i === 0) ? 'checked' : '' %>><span><b><%= label %></b></span></label><% }) %>
+      </div>
+    </fieldset>
+    <label class="fld">รายละเอียด<textarea name="body" rows="5" required maxlength="2000" placeholder="เล่าว่าเกิดอะไรขึ้น เช่น กรอกโค้ดแล้วขึ้นว่า 'โค้ดไม่ถูกต้อง' / เข้าไอดีไม่ได้ตั้งแต่เมื่อไหร่"></textarea></label>
+    <label class="filebox"><%- icon('image', 20) %><span class="stack" style="--gap:4px"><b class="small">แนบรูปหน้าจอ (ไม่บังคับ) JPG / PNG / WebP ไม่เกิน 5 MB</b><input type="file" name="image" accept="image/jpeg,image/png,image/webp"></span></label>
+    <p class="muted xs row" style="--gap:8px;flex-wrap:nowrap;align-items:flex-start"><%- icon('shield', 16, 'style="flex:none;margin-top:2px"') %>ข้อความเก็บแบบเข้ารหัส มีแค่คุณกับแอดมินที่อ่านได้ ถ้าต้องส่งรหัสผ่านไอดี ให้เปลี่ยนรหัสใหม่หลังเรื่องจบ</p>
+    <div class="row"><button class="btn primary lg">ส่งเรื่องให้ร้าน</button></div>
+  </form>
+</main>
+<%- include('partials/footer') %>

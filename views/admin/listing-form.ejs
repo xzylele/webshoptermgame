@@ -1,0 +1,42 @@
+<%- include('_top', { title: l.id ? 'แก้ไขไอดี' : 'ลงขายไอดีใหม่' }) %>
+<div class="row between"><h1><%= l.id ? 'แก้ไขไอดี #ID' + l.id : 'ลงขายไอดีใหม่' %></h1><a class="btn" href="/admin/listings">กลับ</a></div>
+<% const locked = ['reserved','sold'].includes(l.status); %>
+<% if (locked) { %><div class="flash info">ไอดีนี้<%= l.status === 'sold' ? 'ขายแล้ว' : 'ถูกจองอยู่' %> แก้ข้อความได้ แต่เปลี่ยนสถานะไม่ได้</div><% } %>
+<form method="post" action="/admin/listings/<%= l.id || 'new' %>" enctype="multipart/form-data" class="split">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <section class="card pad primary stack" style="--gap:16px">
+    <div class="grid-2">
+      <label class="fld">เกม<select name="game_id" required><% games.forEach(g => { %><option value="<%= g.id %>" <%= l.game_id === g.id ? 'selected' : '' %>><%= g.name %></option><% }) %></select></label>
+      <label class="fld">ราคา (บาท)<input name="price" type="text" inputmode="decimal" required value="<%= l.price ? l.price / 100 : '' %>"></label>
+      <label class="fld">ต้นทุน (บาท) <span class="hint">ไม่บังคับ ใช้คิดกำไร</span><input name="cost" type="text" inputmode="decimal" value="<%= l.cost != null ? l.cost / 100 : '' %>"></label>
+    </div>
+    <label class="fld">ชื่อไอดี<input name="title" type="text" required maxlength="120" value="<%= l.title || '' %>" placeholder="เช่น ไอดี ROV ฮีโร่ครบ สกินเยอะ"></label>
+    <label class="fld">คำอธิบายสั้น<input name="subtitle" type="text" maxlength="160" value="<%= l.subtitle || '' %>" placeholder="เช่น ฮีโร่ 112 · สกิน 156"></label>
+    <label class="fld">ข้อมูลเด่น <span class="hint">บรรทัดละ 1 ข้อ รูปแบบ หัวข้อ: ค่า · บรรทัดที่ขึ้นต้นด้วย <b>แรงก์</b>, <b>สกิน</b>, <b>ฮีโร่/ตัวละคร</b> ระบบจะใช้ในตัวกรองให้ลูกค้าเลือกได้</span><textarea name="specs" rows="4" placeholder="ฮีโร่: 112 ตัว&#10;สกิน: 156 ชุด&#10;แรงก์สูงสุด: Conqueror&#10;ผูกกับ: Garena (อีเมล)"><%= l.specs.map(s => s[0] + ': ' + s[1]).join('\n') %></textarea></label>
+    <% if (l.id && (l.rank_name || l.skins != null || l.heroes != null)) { %><p class="muted xs" style="margin-top:-8px">ตัวกรองเห็นไอดีนี้เป็น: <%= [l.rank_name && 'แรงก์ ' + l.rank_name, l.skins != null && 'สกิน ' + l.skins, l.heroes != null && 'ฮีโร่/ตัวละคร ' + l.heroes].filter(Boolean).join(' · ') %></p><% } %>
+    <label class="fld">ป้ายกำกับ <span class="hint">คั่นด้วยจุลภาค</span><input name="tags" type="text" maxlength="200" value="<%= l.tags || '' %>" placeholder="รับประกัน 7 วัน, เปลี่ยนเมลได้"></label>
+    <label class="fld">รายละเอียด<textarea name="description" rows="5"><%= l.description || '' %></textarea></label>
+  </section>
+  <aside class="side stack">
+    <section class="card pad stack" style="--gap:14px">
+      <b>ข้อมูลเข้าสู่ระบบ (ผู้ซื้อเห็นหลังชำระเงิน)</b>
+      <label class="fld"><span class="hint"><%= l.cred ? 'มีข้อมูลอยู่แล้ว เว้นว่างไว้ถ้าไม่เปลี่ยน' : 'เช่น อีเมล / รหัสผ่าน / วิธีเปลี่ยนเมล' %></span><textarea class="mono" name="cred" rows="4" placeholder="<%= l.cred ? '(เก็บไว้แล้ว)' : 'อีเมล: ...&#10;รหัสผ่าน: ...' %>"></textarea></label>
+      <% if (!locked) { %>
+      <label class="fld">สถานะ<select name="status">
+        <% [['draft','ฉบับร่าง (ยังไม่แสดง)'],['active','ลงขาย'],['hidden','ซ่อนไว้']].forEach(([v, t]) => { %><option value="<%= v %>" <%= l.status === v ? 'selected' : '' %>><%= t %></option><% }) %>
+      </select></label>
+      <% } %>
+      <button class="btn primary lg">บันทึก</button>
+    </section>
+    <section class="card pad stack" style="--gap:12px">
+      <b>รูปภาพ</b>
+      <% if (l.images.length) { %>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+        <% l.images.forEach(src => { %><label class="stack" style="--gap:4px;font-size:12px"><img src="<%= src %>" alt="" style="aspect-ratio:16/10;object-fit:cover;border-radius:8px"><span class="check" style="font-size:12px"><input type="checkbox" name="remove_image" value="<%= src %>">ลบ</span></label><% }) %>
+      </div>
+      <% } %>
+      <label class="filebox"><%- icon('upload', 20) %><span class="stack" style="--gap:4px"><b class="small">เพิ่มรูป (สูงสุด 8 รูป, รูปละไม่เกิน 5 MB)</b><input type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple></span></label>
+    </section>
+  </aside>
+</form>
+<%- include('_bottom') %>

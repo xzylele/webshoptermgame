@@ -1,0 +1,88 @@
+<%- include('partials/head', { title: 'บัญชีของฉัน' }) %>
+<%- include('partials/navbar') %>
+<main id="content" class="wrap narrow page">
+  <h1>บัญชีของฉัน</h1>
+  <section class="member-card t<%= tier.index %>" aria-label="ระดับสมาชิก">
+    <div class="row between" style="--gap:16px;align-items:flex-start">
+      <div class="stack" style="--gap:6px">
+        <span class="small" style="opacity:.8">ระดับสมาชิก</span>
+        <span class="disp row" style="font-size:32px;font-weight:700;--gap:10px;line-height:1"><%- icon('crown', 28) %><%= tier.name %></span>
+        <span class="small"><%= tier.percent ? 'ลด ' + tier.percent + '% ทุกคำสั่งซื้อ (ยกเว้นสินค้า Flash Sale)' : 'ซื้อสะสมเพื่อเลื่อนระดับและรับส่วนลดถาวร' %></span>
+      </div>
+      <% if (pc.enabled) { %>
+      <div class="stack" style="--gap:2px;text-align:right">
+        <span class="small" style="opacity:.8">แต้มสะสม</span>
+        <span class="disp" style="font-size:32px;font-weight:700;line-height:1"><%= user.points.toLocaleString() %></span>
+        <span class="xs" style="opacity:.8">มูลค่า <%= baht(user.points * pc.value) %></span>
+      </div>
+      <% } %>
+    </div>
+    <% if (tier.next) { %>
+    <div class="stack" style="--gap:6px">
+      <span class="meter light"><i style="width:<%= tier.progress %>%"></i></span>
+      <span class="xs">ซื้อเพิ่มอีก <b><%= baht(tier.toNext) %></b> เพื่อเป็น <b><%= tier.next.name %></b> (ลด <%= tier.next.percent %>%)</span>
+    </div>
+    <% } else { %><span class="xs">คุณอยู่ระดับสูงสุดแล้ว ขอบคุณที่อุดหนุนเสมอ</span><% } %>
+  </section>
+  <div class="split">
+    <section class="card pad primary stack" style="--gap:12px" aria-labelledby="tiers-h">
+      <h2 id="tiers-h" style="font-size:20px">สิทธิพิเศษแต่ละระดับ</h2>
+      <div class="tier-list">
+        <% tiers.forEach((t, i) => { %>
+        <div class="tier-row <%= i === tier.index ? 'on' : '' %>"><b><%= t.name %></b><span class="muted small"><%= t.min ? 'ยอดซื้อสะสม ' + baht(t.min) : 'เริ่มต้น' %></span><span><%= t.percent ? 'ลด ' + t.percent + '%' : '—' %></span></div>
+        <% }) %>
+      </div>
+      <% if (pc.enabled) { %><p class="muted xs">ทุก <%= baht(pc.earnBaht * 100) %> ที่จ่าย ได้ 1 แต้ม · 1 แต้ม = <%= baht(pc.value) %> · ใช้ลดราคาได้ที่หน้าตะกร้าเมื่อมีครบ <%= pc.minRedeem.toLocaleString() %> แต้ม</p><% } %>
+    </section>
+    <% if (pc.enabled) { %>
+    <section class="card pad side stack" style="--gap:10px" aria-labelledby="pts-h">
+      <h2 id="pts-h" style="font-size:20px">ประวัติแต้ม</h2>
+      <% if (!pointsTx.length) { %><p class="empty small">ยังไม่มีแต้ม ซื้อสินค้าเพื่อเริ่มสะสม</p><% } else { %>
+      <% pointsTx.forEach(t => { %>
+        <div class="row between small" style="flex-wrap:nowrap;--gap:10px"><span class="stack" style="--gap:0"><span><%= t.note || t.kind %></span><span class="muted xs"><%= thaiDate(t.created_at) %></span></span>
+          <b style="color:<%= t.points > 0 ? 'var(--ok)' : 'var(--text)' %>;white-space:nowrap"><%= t.points > 0 ? '+' : '−' %><%= Math.abs(t.points).toLocaleString() %></b></div>
+      <% }) %>
+      <% } %>
+    </section>
+    <% } %>
+  </div>
+  <div class="split">
+    <form method="post" action="/account" class="card pad primary stack" style="--gap:16px">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <h2 style="font-size:20px">ข้อมูลส่วนตัว</h2>
+      <label class="fld">อีเมล<input type="email" value="<%= user.email %>" disabled></label>
+      <label class="fld">ชื่อที่แสดง<input name="name" type="text" required maxlength="60" value="<%= user.name %>"></label>
+      <label class="fld">เบอร์โทร<input name="phone" type="tel" value="<%= user.phone || '' %>"></label>
+      <div><button class="btn primary">บันทึก</button></div>
+    </form>
+    <form method="post" action="/account/password" class="card pad side stack" style="--gap:16px">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <h2 style="font-size:20px">เปลี่ยนรหัสผ่าน</h2>
+      <label class="fld">รหัสผ่านปัจจุบัน<input name="current" type="password" required autocomplete="current-password"></label>
+      <label class="fld">รหัสผ่านใหม่<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+      <div><button class="btn">เปลี่ยนรหัสผ่าน</button></div>
+    </form>
+  </div>
+  <section class="card pad stack" style="--gap:12px;scroll-margin-top:130px" id="saved-uids" aria-labelledby="sv-h">
+    <div class="stack" style="--gap:4px"><h2 id="sv-h" style="font-size:20px">UID เกมที่บันทึกไว้</h2>
+      <span class="muted small">ระบบจำ UID ที่คุณเคยเติมให้เอง ครั้งหน้าเลือกได้เลยไม่ต้องพิมพ์ใหม่ ตั้งชื่อเรียกได้ เช่น "ไอดีหลัก" "ไอดีน้อง"</span></div>
+    <% if (!savedList.length) { %><p class="empty small">ยังไม่มี UID ที่บันทึกไว้ เติมเกมครั้งแรกแล้วระบบจะจำให้</p><% } else { %>
+    <div class="tbl-wrap"><table class="tbl" style="min-width:560px">
+      <thead><tr><th>เกม / สินค้า</th><th>UID / ชื่อในเกม</th><th>ชื่อเรียก</th><th></th></tr></thead>
+      <tbody><% savedList.forEach(s => { %>
+        <tr><td><b><%= s.name %></b></td><td><code><%= s.target %></code><%= s.server ? ' · ' + s.server : '' %></td>
+          <td><form method="post" action="/saved-uids/<%= s.id %>" class="row" style="--gap:6px;flex-wrap:nowrap"><input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input name="nickname" type="text" maxlength="30" value="<%= s.nickname %>" placeholder="เช่น ไอดีหลัก" aria-label="ชื่อเรียกของ <%= s.target %>" style="min-height:36px;min-width:120px"><button class="btn sm">บันทึก</button></form></td>
+          <td class="r"><form method="post" action="/saved-uids/<%= s.id %>/delete" class="inline-form" data-confirm="ลบ <%= s.target %> ออกจากรายการที่บันทึกไว้?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn sm ghost" aria-label="ลบ <%= s.target %>"><%- icon('trash', 16) %></button></form></td></tr>
+      <% }) %></tbody>
+    </table></div>
+    <% } %>
+  </section>
+  <div class="row">
+    <a class="btn" href="/orders">คำสั่งซื้อของฉัน</a>
+    <a class="btn" href="/wallet">กระเป๋าเงิน</a>
+    <% if (user.role === 'admin' || user.role === 'staff') { %><a class="btn primary" href="/admin">หลังบ้าน</a><% } %>
+    <form method="post" action="/logout" style="margin:0"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost">ออกจากระบบ</button></form>
+  </div>
+</main>
+<%- include('partials/footer') %>

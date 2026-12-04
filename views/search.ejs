@@ -1,0 +1,25 @@
+<%- include('partials/head', { title: 'ค้นหา' }) %>
+<%- include('partials/navbar') %>
+<main id="content" class="wrap page">
+  <h1><%= term ? 'ผลการค้นหา "' + term + '"' : 'ค้นหาสินค้า' %></h1>
+  <% if (term && !games.length && !products.length && !listings.length) { %><div class="card empty">ไม่พบสินค้าที่ตรงกับคำค้น ลองใช้คำอื่น</div><% } %>
+  <% if (games.length) { %>
+  <section class="stack" style="--gap:12px"><h2 style="font-size:20px">เติมเกม</h2>
+    <div class="games"><% games.forEach(g => { %><a class="pill" href="/?game=<%= g.slug %>#topup"><%= g.name %></a><% }) %></div></section>
+  <% } %>
+  <% if (listings.length) { %>
+  <section class="stack" style="--gap:12px"><h2 style="font-size:20px">ไอดีเกม</h2>
+    <div class="prod-grid"><% listings.forEach(l => { %>
+      <a class="card prod" href="/listing/<%= l.id %>" style="text-decoration:none;color:var(--text);flex-direction:row;align-items:center"><span class="tile sm"><%= l.short %></span>
+        <span class="stack" style="--gap:2px"><b><%= l.title %></b><%- priceTag('listing', l.id, l.price, 16) %></span></a>
+    <% }) %></div></section>
+  <% } %>
+  <% if (products.length) { %>
+  <section class="stack" style="--gap:12px"><h2 style="font-size:20px">สินค้า</h2>
+    <div class="prod-grid"><% products.forEach(p => { %>
+      <a class="card prod" href="/?cat=<%= p.kind %>#shop" style="text-decoration:none;color:var(--text);flex-direction:row;align-items:center"><span class="tile sm"><%= p.short %></span>
+        <span class="stack" style="--gap:2px"><b><%= p.title %></b><span class="muted xs"><%= p.subtitle %></span><%- priceTag('product', p.id, p.price, 16) %><%= p.stock === 0 ? ' · หมด' : '' %></span></a>
+    <% }) %></div></section>
+  <% } %>
+</main>
+<%- include('partials/footer') %>
